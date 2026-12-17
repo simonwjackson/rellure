@@ -1,0 +1,58 @@
+// A state said in words: what happened, then what the reader does about
+// it. Home shows one in place of the library; a page that cannot be fetched
+// shows one in place of the page. It only draws.
+import { Theme } from "theme.slint";
+import { Notice } from "models.slint";
+
+export component NoticeFace inherits Rectangle {
+    in property <Notice> notice;
+    in property <color> ink: Theme.paper;
+    in property <color> quiet: Theme.quiet;
+    // One word under the notice that leads somewhere. Empty hides it.
+    in property <string> action;
+    callback acted();
+
+    // One column, as wide as the facts on home, in the middle of the space.
+    VerticalLayout {
+        x: (root.width - self.width) / 2;
+        y: 0px;
+        width: min(root.width, 560px);
+        height: root.height;
+        padding-left: Theme.pad;
+        padding-right: Theme.pad;
+        spacing: Theme.gap + Theme.gain-s;
+        alignment: center;
+        Text {
+            text: root.notice.title;
+            color: root.ink;
+            font-size: Theme.heading;
+            font-weight: 700;
+            wrap: word-wrap;
+        }
+        if root.notice.body != "": Text {
+            text: root.notice.body;
+            color: root.quiet;
+            wrap: word-wrap;
+        }
+        // A folder or an address has no spaces, so it breaks anywhere.
+        for line in root.notice.lines: Text {
+            text: line;
+            color: root.ink;
+            wrap: char-wrap;
+        }
+        if root.action != "": Rectangle {
+            height: Theme.target;
+            Text {
+                x: 0px;
+                height: parent.height;
+                text: root.action;
+                color: root.ink;
+                font-weight: 500;
+                vertical-alignment: center;
+            }
+            TouchArea {
+                clicked => { root.acted(); }
+            }
+        }
+    }
+}

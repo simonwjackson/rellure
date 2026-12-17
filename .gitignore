@@ -1,0 +1,7 @@
+/.cache/
+/.direnv/
+/.worktree/
+/target/
+/result*
+/comics/
+/books/

@@ -1,0 +1,309 @@
+// The Devices sheet: this device's name, the devices that wait to join
+// with their codes, and the members of the group. It rises over whatever
+// called it. And the small sheet that asks before a member is removed or a
+// device that waits is refused.
+import { Theme } from "theme.slint";
+import { DeviceRow } from "models.slint";
+import { SheetBase } from "book-sheets.slint";
+
+// One list of rows, as the Contents sheet has: when it is longer than the
+// window holds it scrolls, and shows whole rows and half of one more. One
+// area owns its touches: a tap on a control at the right end of a row acts, a drag
+// scrolls and throws, and a pull down from the top moves the sheet.
+export component DevicesSheet inherits SheetBase {
+    // "This device is Phone.", or why the devices cannot be read.
+    in property <string> line;
+    in property <[DeviceRow]> rows;
+    // Admit the waiting device with this id, which showed this code.
+    callback admit(string, string);
+    // Ask before this member is removed, or this waiting device refused.
+    callback ask-remove(DeviceRow);
+    // True for a moment after a question about a device went away: a
+    // second tap that was meant for the question acts on no row.
+    in property <bool> rest;
+    // The device under the finger when it went down. A tap acts on this
+    // device only: the list can change while the finger is on it.
+    property <DeviceRow> pressed;
+    property <length> row-h: 72px + 2 * Theme.gain-m;
+    property <length> head: 104px + root.head-gain + Theme.gain-s + Theme.gain-m;
+    // The right end of a row, where its Remove is. A device that waits has
+    // Admit there, and the word Refuse to the left of it.
+    property <length> action-w: 112px;
+    property <length> admit-w: 84px;
+    property <length> refuse-w: 66px;
+    property <length> decide-w: self.admit-w + self.refuse-w + 12px;
+    property <length> room: root.height - 80px - self.head - 12px - Theme.gain-s;
+    property <length> all: self.rows.length * self.row-h;
+    property <length> list-h: self.all <= self.room ? self.all : (floor(self.room / self.row-h) - 0.5) * self.row-h;
+    property <length> max-scroll: max(0px, self.all - self.list-h);
+    property <length> scroll;
+    property <bool> held;
+    property <duration> scroll-ms: Theme.settle;
+    property <length> prev-y;
+    property <length> last-y;
+    animate scroll { duration: root.held || !root.shown ? 0ms : root.scroll-ms; easing: ease-out-quint; }
+    rise: self.head + 12px + Theme.gain-s + self.list-h;
+
+    // Call before showing: the list starts at its top.
+    public function place() {
+        root.scroll = 0px;
+    }
+    pure function stretch(raw: length) -> length {
+        return raw < 0px ? raw * 0.3 : raw > root.max-scroll ? root.max-scroll + (raw - root.max-scroll) * 0.3 : raw;
+    }
+    // A list that got shorter under the finger keeps to its new end.
+    changed max-scroll => {
+        if (!root.held && root.scroll > root.max-scroll) {
+            root.scroll = root.max-scroll;
+        }
+    }
+    sampler := Timer {
+        interval: 40ms;
+        running: root.held;
+        triggered => {
+            root.prev-y = root.last-y;
+            root.last-y = touch.mouse-y;
+        }
+    }
+
+    Text {
+        x: Theme.pad;
+        y: 30px + root.head-gain;
+        text: "Devices";
+        color: Theme.paper;
+        font-size: Theme.heading;
+        font-weight: 700;
+    }
+    Text {
+        x: Theme.pad;
+        y: 68px + root.head-gain + Theme.gain-s;
+        width: root.panel-w - 2 * Theme.pad;
+        text: root.line;
+        color: Theme.quiet;
+        font-size: Theme.small;
+        overflow: elide;
+    }
+    Rectangle {
+        x: 0px;
+        y: root.head;
+        width: root.panel-w;
+        height: root.list-h;
+        clip: true;
+        for device[i] in root.rows: Rectangle {
+            x: 0px;
+            y: i * root.row-h - root.scroll;
+            width: root.panel-w;
+            height: root.row-h;
+            visible: self.y > -root.row-h && self.y < root.list-h;
+            Rectangle {
+                x: Theme.pad;
+                y: 0px;
+                width: root.panel-w - 2 * Theme.pad;
+                height: 1px;
+                background: Theme.line;
+            }
+            Text {
+                x: Theme.pad;
+                y: 13px + Theme.gain-m;
+                width: root.panel-w - 2 * Theme.pad - (device.action == 0 ? 0px : device.action == 1 ? root.decide-w : root.action-w);
+                text: device.name;
+                color: Theme.paper;
+                overflow: elide;
+            }
+            // A device that waits shows its code, to compare with the code
+            // on its own screen. A member shows whether it can be reached.
+            Text {
+                x: Theme.pad;
+                y: 40px + Theme.gain-m;
+                width: root.panel-w - 2 * Theme.pad - (device.action == 0 ? 0px : device.action == 1 ? root.decide-w : root.action-w);
+                text: device.status;
+                color: device.waits && !device.busy ? Theme.paper : Theme.quiet;
+                font-size: Theme.small;
+                font-weight: device.waits && !device.busy ? 500 : 400;
+                overflow: elide;
+            }
+            // Admit is the one filled control: it is what the person came
+            // to do. Refuse and Remove are words, as More is on home.
+            if device.action == 1: Text {
+                x: root.panel-w - Theme.pad - root.admit-w - 6px - root.refuse-w;
+                y: 0px;
+                width: root.refuse-w;
+                height: root.row-h;
+                text: "Refuse";
+                color: Theme.paper;
+                font-weight: 500;
+                opacity: device.busy ? 0.4 : 1;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            if device.action == 1: Rectangle {
+                x: root.panel-w - Theme.pad - root.admit-w;
+                y: (root.row-h - Theme.target) / 2;
+                width: root.admit-w;
+                height: Theme.target;
+                border-radius: 10px;
+                background: #2e2b27;
+                opacity: device.busy ? 0.4 : 1;
+                Text {
+                    text: "Admit";
+                    color: Theme.paper;
+                    font-weight: 500;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+            if device.action == 2: Text {
+                x: root.panel-w - Theme.pad - 96px;
+                y: 0px;
+                width: 96px;
+                height: root.row-h;
+                text: "Remove";
+                color: Theme.paper;
+                font-weight: 500;
+                opacity: device.busy ? 0.4 : 1;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
+        touch := TouchArea {
+            // 0 undecided, 1 scrolling the list, 2 pulling the sheet.
+            property <int> axis;
+            property <length> from;
+            property <length> start-y;
+            property <float> dy: (self.absolute-position.y + self.mouse-y - self.start-y) / 1px;
+            pure function under() -> int {
+                return max(0, min(root.rows.length - 1, floor((self.mouse-y + root.scroll) / root.row-h)));
+            }
+            function act() {
+                root.tapped(self.under(), self.mouse-x);
+            }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    root.pressed = root.rows.length > 0 ? root.rows[self.under()] : { id: "" };
+                    self.axis = 0;
+                    root.held = true;
+                    root.scroll = root.scroll;
+                    self.from = root.scroll;
+                    self.start-y = self.absolute-position.y + self.mouse-y;
+                    root.prev-y = self.mouse-y;
+                    root.last-y = self.mouse-y;
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    root.held = false;
+                    if (self.axis == 1) {
+                        root.scroll-ms = abs((self.mouse-y - root.prev-y) / 1px) > 3 ? 700ms : Theme.settle;
+                        root.scroll = max(0px, min(root.max-scroll, root.scroll - (self.mouse-y - root.prev-y) * 7.5));
+                    } else if (self.axis == 2) {
+                        root.dragging = false;
+                        if (root.pull > 80px) {
+                            root.dismiss();
+                        }
+                        root.pull = 0px;
+                    } else if (self.axis == 0 && e.kind == PointerEventKind.up && root.rows.length > 0) {
+                        self.act();
+                    }
+                    self.axis = 0;
+                }
+            }
+            moved => {
+                if (self.axis == 0 && abs(self.dy) > 10) {
+                    self.axis = self.dy > 0 && self.from <= 0px ? 2 : 1;
+                    root.dragging = self.axis == 2;
+                }
+                if (self.axis == 1) {
+                    root.scroll = root.stretch(self.from - self.dy * 1px);
+                }
+                if (self.axis == 2) {
+                    root.pull = max(0px, self.dy * 1px);
+                }
+            }
+        }
+    }
+
+    // A tap on row i at x: only the right end of a row acts, and only when
+    // the library is not already asked to do it. The row must still hold
+    // the device that was under the finger when it went down, with the
+    // same code: if the list changed meanwhile, the tap does nothing.
+    function tapped(i: int, x: length) {
+        if (root.pressed.id == "" || root.rows[i].id != root.pressed.id || root.rows[i].code != root.pressed.code) {
+            return;
+        }
+        if (root.rest || root.rows[i].busy) {
+            return;
+        }
+        if (root.rows[i].action == 1) {
+            // Admit, with half of the gap beside it; then Refuse.
+            if (x >= root.panel-w - Theme.pad - root.admit-w - 6px) {
+                root.admit(root.pressed.id, root.pressed.code);
+            } else if (x >= root.panel-w - Theme.pad - root.admit-w - 6px - root.refuse-w) {
+                root.ask-remove(root.rows[i]);
+            }
+        } else if (root.rows[i].action == 2 && x >= root.panel-w - Theme.pad - root.action-w) {
+            root.ask-remove(root.rows[i]);
+        }
+    }
+}
+
+// Before a member is removed, or a device that waits is refused: what it
+// means, and the two ways on.
+export component RemoveSheet inherits SheetBase {
+    in property <string> name;
+    // The device waits to join: the question is whether to refuse it, and
+    // names the code it shows.
+    in property <bool> waits;
+    in property <string> code-said;
+    callback confirm();
+    // Today's positions plus the gains of the gaps above them (see Theme).
+    property <length> rows-y: 120px + root.head-gain + 2 * Theme.gain-s;
+    property <length> row-h: 56px + 2 * Theme.gain-m;
+    rise: self.rows-y + 2 * self.row-h + 18px + Theme.gain-m;
+
+    Text {
+        x: Theme.pad;
+        y: 30px + root.head-gain;
+        width: root.panel-w - 2 * Theme.pad;
+        text: (root.waits ? "Refuse " : "Remove ") + root.name + "?";
+        color: Theme.paper;
+        font-size: Theme.heading;
+        font-weight: 700;
+        overflow: elide;
+    }
+    Text {
+        x: Theme.pad;
+        y: 68px + root.head-gain + Theme.gain-s;
+        width: root.panel-w - 2 * Theme.pad;
+        height: 44px;
+        text: root.waits ? "It shows code " + root.code-said + ". To join it must ask again." : "It leaves the group. To come back it must ask to join again.";
+        color: Theme.quiet;
+        font-size: Theme.small;
+        wrap: word-wrap;
+    }
+    for label[i] in root.waits ? ["Refuse it", "Leave it waiting"] : ["Remove from the group", "Keep in the group"]: Rectangle {
+        x: 0px;
+        y: root.rows-y + i * root.row-h;
+        width: root.panel-w;
+        height: root.row-h;
+        Rectangle {
+            x: Theme.pad;
+            y: 0px;
+            width: root.panel-w - 2 * Theme.pad;
+            height: 1px;
+            background: Theme.line;
+        }
+        Text {
+            x: Theme.pad;
+            width: root.panel-w - 2 * Theme.pad;
+            text: label;
+            color: Theme.paper;
+            vertical-alignment: center;
+        }
+        TouchArea {
+            clicked => {
+                if (i == 0) {
+                    root.confirm();
+                } else {
+                    root.dismiss();
+                }
+            }
+        }
+    }
+}

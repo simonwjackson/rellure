@@ -1,0 +1,136 @@
+// Home as one tall sheet: the item in front, then the shelf. It only draws.
+// The reader places it, scrolls it, hands it the layout plan and the
+// library's cards, and owns every touch on it.
+import { Theme } from "theme.slint";
+import { Card } from "models.slint";
+import { CoverTile, ShareBar } from "tile.slint";
+import { FrontFacts } from "facts.slint";
+
+export component HomeFace inherits Rectangle {
+    // The library: the deck in front, then the shelf by kind.
+    in property <[Card]> front;
+    in property <[Card]> comics;
+    in property <[Card]> books;
+    // The deck: where it is, and the item nearest the front.
+    in property <float> deck;
+    in property <int> near;
+    // True while the bar on the deck's cover should not animate.
+    in property <bool> still;
+    // The layout plan, from the reader.
+    in property <length> cover-h;
+    in property <length> cover-w;
+    // Where the first deck cover is now; the next is a pitch to its right.
+    in property <length> row-x;
+    in property <length> pitch;
+    in property <length> info-x;
+    in property <length> info-w;
+    in property <length> facts-h;
+    in property <length> comics-y;
+    in property <length> books-y;
+    in property <length> label-h;
+    in property <length> tile-w;
+    in property <length> tile-h;
+    // Where tile i of a shelf group sits: x on home, y below the group's top.
+    pure callback tile-x(int) -> length;
+    pure callback tile-y(int) -> length;
+
+    // The deck: one item at a time. An item with no cover art shows its
+    // title, as its tile on the shelf does.
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.cover-h;
+        clip: true;
+        for card[i] in root.front: Rectangle {
+            x: root.row-x + i * root.pitch;
+            width: root.cover-w;
+            height: root.cover-h;
+            visible: self.x + self.width > 0px && self.x < root.width;
+            if card.has-art: Image {
+                width: parent.width;
+                height: parent.height;
+                source: card.art;
+                image-fit: contain;
+            }
+            if !card.has-art: CoverTile {
+                width: parent.width;
+                height: parent.height;
+                border-radius: 0px;
+                has-art: false;
+                title: card.title;
+            }
+            // How far in, on the cover's bottom edge, as on the shelf.
+            if card.share > 0: ShareBar {
+                y: parent.height - self.height;
+                width: parent.width;
+                share: card.share;
+                still: root.still;
+            }
+            // A cover away from the front is dimmed by black laid over it,
+            // which on home's black ground is the colour opacity gave. With
+            // opacity on the item, femtovg drew a cover that was partly
+            // past the left edge at x 0, over its neighbour.
+            Rectangle {
+                background: Theme.black.transparentize(1 - min(0.65, abs(i - root.deck) * 0.65));
+            }
+        }
+    }
+
+    // The facts of the item in front. They fade out as the deck leaves an
+    // item and name the next one as it arrives, so they change while they
+    // cannot be seen.
+    FrontFacts {
+        x: root.info-x;
+        y: root.cover-h;
+        width: root.info-w;
+        height: root.facts-h;
+        opacity: 1 - min(1, abs(root.deck - root.near) * 2.6);
+        title: root.front[root.near].title;
+        issue: root.front[root.near].line;
+        place: root.front[root.near].place;
+    }
+
+    // The shelf: everything in the library, by kind. A kind with nothing in
+    // it has no label.
+    if root.comics.length > 0: Text {
+        x: Theme.gap + 4px;
+        y: root.comics-y;
+        height: root.label-h;
+        text: "Comics";
+        color: Theme.quiet;
+        font-size: Theme.small;
+        font-weight: 500;
+        vertical-alignment: center;
+    }
+    for card[i] in root.comics: CoverTile {
+        x: root.tile-x(i);
+        y: root.comics-y + root.tile-y(i);
+        width: root.tile-w;
+        height: root.tile-h;
+        art: card.art;
+        has-art: card.has-art;
+        title: card.title;
+        share: card.share;
+    }
+    if root.books.length > 0: Text {
+        x: Theme.gap + 4px;
+        y: root.books-y;
+        height: root.label-h;
+        text: "Books";
+        color: Theme.quiet;
+        font-size: Theme.small;
+        font-weight: 500;
+        vertical-alignment: center;
+    }
+    for card[i] in root.books: CoverTile {
+        x: root.tile-x(i);
+        y: root.books-y + root.tile-y(i);
+        width: root.tile-w;
+        height: root.tile-h;
+        art: card.art;
+        has-art: card.has-art;
+        title: card.title;
+        share: card.share;
+    }
+}

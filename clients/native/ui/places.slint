@@ -1,0 +1,102 @@
+// The two-places sheet. Two devices moved the same item while they were
+// apart, and both places are kept (R19, R36). It comes up when the item is
+// opened, never while it is read. Each row is one place: the device it came
+// from and how far in. One tap keeps that place, and the reader opens on it.
+import { Theme } from "theme.slint";
+import { PlaceSide } from "models.slint";
+import { SheetBase } from "book-sheets.slint";
+
+export component PlacesSheet inherits SheetBase {
+    in property <string> title;
+    // The question, or what the reader is doing with the answer.
+    in property <string> line;
+    in property <[PlaceSide]> sides;
+    // True while the library is asked to keep a place: the rows wait.
+    in property <bool> busy;
+    // Which pair the rows show: it changes whenever the pair does.
+    in property <int> serial;
+    // Keep the place in this row, of the pair with this serial.
+    callback choose(int, int);
+    // Today's positions plus the gains of the gaps above them (see Theme).
+    property <length> rows-y: 120px + root.head-gain + 2 * Theme.gain-s;
+    property <length> row-h: 72px + 2 * Theme.gain-m;
+    rise: self.rows-y + root.sides.length * self.row-h + 18px + Theme.gain-m;
+
+    Text {
+        x: Theme.pad;
+        y: 30px + root.head-gain;
+        width: root.panel-w - 2 * Theme.pad;
+        text: root.title;
+        color: Theme.paper;
+        font-size: Theme.heading;
+        font-weight: 700;
+        overflow: elide;
+    }
+    Text {
+        x: Theme.pad;
+        y: 68px + root.head-gain + Theme.gain-s;
+        width: root.panel-w - 2 * Theme.pad;
+        height: 44px;
+        text: root.line;
+        color: Theme.quiet;
+        font-size: Theme.small;
+        wrap: word-wrap;
+    }
+    for side[i] in root.sides: Rectangle {
+        x: 0px;
+        y: root.rows-y + i * root.row-h;
+        width: root.panel-w;
+        height: root.row-h;
+        opacity: root.busy ? 0.4 : 1;
+        Rectangle {
+            x: Theme.pad;
+            y: 0px;
+            width: root.panel-w - 2 * Theme.pad;
+            height: 1px;
+            background: Theme.line;
+        }
+        Text {
+            x: Theme.pad;
+            y: 13px + Theme.gain-m;
+            width: root.panel-w - 2 * Theme.pad - 80px;
+            text: side.name;
+            color: Theme.paper;
+            overflow: elide;
+        }
+        Text {
+            x: Theme.pad;
+            y: 40px + Theme.gain-m;
+            width: root.panel-w - 2 * Theme.pad - 80px;
+            text: side.detail;
+            color: Theme.quiet;
+            font-size: Theme.small;
+            overflow: elide;
+        }
+        // The word says what a tap on the row does, as More does on home.
+        Text {
+            x: root.panel-w - Theme.pad - 70px;
+            width: 70px;
+            text: "Keep";
+            color: Theme.paper;
+            font-weight: 500;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        // A tap keeps the place that was in the row when the finger went
+        // down. If the pair changed under the finger, it keeps nothing.
+        TouchArea {
+            property <int> held: -1;
+            enabled: !root.busy;
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    self.held = root.serial;
+                }
+            }
+            clicked => {
+                if (self.held == root.serial) {
+                    root.choose(i, self.held);
+                }
+            }
+        }
+    }
+}

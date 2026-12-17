@@ -1,0 +1,54 @@
+// Tokens and the one shared control of the reader.
+export global Theme {
+    out property <color> black: #000000;
+    out property <color> line: #3a3733;
+    out property <color> paper: #faf5ea;
+    out property <color> quiet: #a09a91;
+    out property <color> accent: #ff4d94;
+    out property <length> gap: 10px;
+    out property <length> pad: 20px;
+    out property <length> fine: 13px;
+    out property <length> small: 15px;
+    out property <length> body: 17px;
+    out property <length> heading: 26px;
+    out property <length> target: 48px;
+    out property <length> corner: 6px;
+    out property <duration> settle: 240ms;
+    // Vertical rhythm: the room between the parts of the interface, never
+    // a page's own text or art. `air` is how much the gaps grow over the
+    // floor (1 is the floor; ask for more here). `room` is the window's
+    // height, which the reader sets. The extra room is the first thing to
+    // give way: none in a window `snug` tall or less, all of it from
+    // `roomy`.
+    out property <float> air: 1.25;
+    out property <length> snug: 640px;
+    out property <length> roomy: 960px;
+    in-out property <length> room: 960px;
+    out property <float> more: (self.air - 1) * max(0, min(1, (self.room - self.snug) / (self.roomy - self.snug)));
+    // The scale: what a gap of each size gains. A part sits at its floor
+    // position plus the gains of the gaps above it.
+    // Small: up to 12 px today, a line and its own second line. Medium:
+    // 13 to 22 px, a row's room above and below its words, or between
+    // groups. Large: over 22 px, an edge of a sheet or a bar to its words.
+    out property <length> gain-s: 8px * self.more;
+    out property <length> gain-m: 16px * self.more;
+    out property <length> gain-l: 32px * self.more;
+}
+
+export component Toggle inherits Rectangle {
+    in property <bool> on;
+    width: 52px;
+    height: 32px;
+    border-radius: 16px;
+    background: root.on ? Theme.accent : Theme.line;
+    animate background { duration: 160ms; }
+    Rectangle {
+        x: root.on ? 23px : 3px;
+        y: 3px;
+        width: 26px;
+        height: 26px;
+        border-radius: 13px;
+        background: Theme.paper;
+        animate x { duration: 160ms; easing: ease-out; }
+    }
+}

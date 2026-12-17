@@ -1,0 +1,453 @@
+// The comic reader: a page that follows the finger in page mode, and one
+// panel at a time in panel mode. It fills the window and grows out of a
+// cover. The window owns which comic is open and its page in view; Rust
+// hands over a plan for every page and the few pages it holds decoded.
+import { Theme } from "theme.slint";
+import { Step, PagePlan, Leaf, Fetch } from "models.slint";
+import { ReaderChrome } from "chrome.slint";
+import { CoverTile } from "tile.slint";
+import { NoticeFace } from "notice.slint";
+
+export component ComicView inherits Rectangle {
+    in property <bool> open;
+    // The rectangle the reader grows out of and shrinks back into.
+    in property <length> from-x;
+    in property <length> from-y;
+    in property <length> from-w;
+    in property <length> from-h;
+    in property <bool> reduce;
+    // The comic that is open: its title, how many pages it has, the cover it
+    // grows out of (or its title when it has no cover art), and its page in
+    // view (from 1).
+    in property <string> title;
+    in property <int> count;
+    in property <image> art;
+    in property <string> art-title;
+    in property <int> at;
+    // Every page's shape and steps, from the manifest; and the pages that
+    // are held decoded: the page in view and its two neighbours.
+    in property <[PagePlan]> plans;
+    in property <[Leaf]> leaves;
+    in-out property <bool> chrome: false;
+    in-out property <float> pos: 0;
+    in-out property <bool> guided: true;
+    in-out property <int> panel: 0;
+    callback close();
+    // Ask the window to save page n as the page in view.
+    callback show(int);
+    // The reader has shrunk back onto its cover: its pages can go.
+    callback released();
+    property <int> sub: 0;
+
+    // Panel mode. A step shows one box of the page. A box that would read
+    // too small at the window's width is shown larger and crossed in slides.
+    // `boost` is how much larger than fit-to-width the page should read,
+    // measured on the window's short side, so a turned phone needs no slides.
+    property <float> boost: 2;
+    property <PagePlan> plan: root.plans[root.at - 1];
+    property <int> last-step: max(0, self.plan.steps.length - 1);
+    property <float> ratio: self.plan.ratio > 0 ? self.plan.ratio : 1.5;
+    property <Step> shown: root.box(root.panel);
+    // The page in view, as held: its picture, or why it has none.
+    property <Leaf> front: root.leaf(root.at - 1);
+    property <int> slides: root.subs(root.panel);
+    property <float> tz: root.zoom(root.panel);
+    property <float> tf: self.slides > 1 ? self.sub / (self.slides - 1) : 0.5;
+
+    // One clock drives every panel move (see DIRECTION.md). `tick` counts
+    // moves, `beat` runs after it on the travel curve, and `e` is how far
+    // the current move has got, 0 to 1. The view is the place it left
+    // (f*) blended to the place it is going (the targets above), so a tap
+    // in the middle of a move starts the next one from where the view is.
+    property <int> tick: 0;
+    property <float> beat: 0;
+    property <float> base: -1;
+    property <duration> span: 380ms;
+    property <float> lift;
+    property <float> glow;
+    property <int> turn-dir;
+    property <float> e: max(0, min(1, (self.beat - self.base) / max(0.001, self.tick - self.base)));
+    property <float> swell: self.reduce ? 0 : sin(self.e * 180deg);
+    animate beat { duration: root.reduce ? 0ms : root.span; easing: cubic-bezier(0.2, 0, 0, 1); }
+    property <float> fz: 1;
+    property <float> fx;
+    property <float> fy;
+    property <float> fw: 1;
+    property <float> fh: 1;
+    property <float> ff: 0.5;
+    property <float> vz: (self.fz + (self.tz - self.fz) * self.e) * (1 - self.lift * self.swell);
+    property <float> vx: self.fx + (self.shown.x - self.fx) * self.e;
+    property <float> vy: self.fy + (self.shown.y - self.fy) * self.e;
+    property <float> vw: self.fw + (self.shown.w - self.fw) * self.e;
+    property <float> vh: self.fh + (self.shown.h - self.fh) * self.e;
+    property <float> vf: self.ff + (self.tf - self.ff) * self.e;
+    // The view of the page that a page change pushes out.
+    property <int> out-page;
+    property <float> oz: 1;
+    property <float> ox;
+    property <float> oy;
+    property <float> ow: 1;
+    property <float> oh: 1;
+    property <float> of: 0.5;
+
+    // Gesture state. `brisk` is true for the first 260 ms of a touch, so a
+    // short fast drag can count as a turn.
+    property <bool> brisk;
+    property <bool> dragging;
+    property <length> pull;
+    // How open the reader is, 0 to 1. It travels there in 400 ms; with
+    // reduced motion it is there at once. Slint fixes the animation of a
+    // bound property when the component is made, so a duration that
+    // depends on `reduce` would stay what it was then: the travelling
+    // value and the value at once are two properties.
+    property <float> opening: root.open ? 1 : 0;
+    out property <float> t: root.reduce ? (root.open ? 1 : 0) : self.opening;
+    property <float> shrink: min(0.3, self.pull / self.height * 0.6);
+    animate opening { duration: 400ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+    changed t => {
+        if (root.t == 0) {
+            root.released();
+        }
+    }
+    animate pos { duration: root.dragging || root.reduce || root.t < 1 ? 0ms : Theme.settle; easing: ease-out-quint; }
+    animate pull { duration: root.dragging || root.reduce ? 0ms : 200ms; easing: ease-out-quint; }
+
+    pure function band(raw: float, last: int) -> float {
+        return raw < 0 ? raw * 0.3 : raw > last ? last + (raw - last) * 0.3 : raw;
+    }
+    // Step i of the page in view. A page that turns out to be missing is
+    // cut to one step, so a step past the end reads as the last one.
+    pure function box(i: int) -> Step {
+        return root.plan.steps[min(i, root.last-step)];
+    }
+    // The held page with index n (from 0), or a page that is still to come.
+    pure function leaf(n: int) -> Leaf {
+        return root.leaves.length > 0 && root.leaves[0].index == n ? root.leaves[0] : root.leaves.length > 1 && root.leaves[1].index == n ? root.leaves[1] : root.leaves.length > 2 && root.leaves[2].index == n ? root.leaves[2] : { index: n, state: Fetch.waiting };
+    }
+    pure function zoom(i: int) -> float {
+        return root.box(i).whole ? min(1, root.height / (root.width * root.ratio)) : min(root.height * 0.92 / (max(0.02, root.box(i).h) * root.width * root.ratio), max(min(1 / max(0.05, root.box(i).w), 3), root.boost * min(root.width, root.height) / root.width));
+    }
+    pure function subs(i: int) -> int {
+        return root.box(i).whole ? 1 : max(1, ceil(root.box(i).w * root.zoom(i) - 0.02));
+    }
+    function show-page(n: int) {
+        root.show(max(1, min(root.count, n)));
+        root.pos = root.at - 1;
+        root.panel = 0;
+        root.sub = 0;
+    }
+    // How far the view travels to reach box i, in page widths, 0 to 1.
+    pure function reach(i: int) -> float {
+        return min(1, abs(root.box(i).x + root.box(i).w / 2 - root.shown.x - root.shown.w / 2) + abs(root.box(i).y + root.box(i).h / 2 - root.shown.y - root.shown.h / 2));
+    }
+    // Start a move from the view as it is now. Call it before changing the step.
+    function travel(ms: duration, rise: float, dir: int) {
+        root.fz = root.vz;
+        root.fx = root.vx;
+        root.fy = root.vy;
+        root.fw = root.vw;
+        root.fh = root.vh;
+        root.ff = root.vf;
+        root.base = root.beat;
+        root.span = ms;
+        root.lift = rise;
+        root.glow = 0;
+        root.turn-dir = dir;
+        root.tick += 1;
+        root.beat = root.tick;
+    }
+    function hop(i: int) {
+        root.travel(340ms + 150ms * root.reach(i), min(0.12, 0.22 * root.reach(i)), 0);
+        root.glow = 0.3;
+    }
+    // A page change: the view in front is pushed out as it is.
+    function leave(dir: int) {
+        root.out-page = root.at - 1;
+        root.oz = root.vz;
+        root.ox = root.vx;
+        root.oy = root.vy;
+        root.ow = root.vw;
+        root.oh = root.vh;
+        root.of = root.vf;
+        root.travel(460ms, 0, dir);
+    }
+    // The new page comes in already framed on its step, with no camera move.
+    function arrive() {
+        root.fz = root.tz;
+        root.fx = root.shown.x;
+        root.fy = root.shown.y;
+        root.fw = root.shown.w;
+        root.fh = root.shown.h;
+        root.ff = root.tf;
+    }
+    function step-next() {
+        if (root.sub < root.slides - 1) {
+            root.travel(300ms, 0, 0);
+            root.sub += 1;
+        } else if (root.panel < root.last-step) {
+            root.hop(root.panel + 1);
+            root.panel += 1;
+            root.sub = 0;
+        } else if (root.at < root.count) {
+            root.leave(1);
+            root.show-page(root.at + 1);
+            root.arrive();
+        }
+    }
+    function step-prev() {
+        if (root.sub > 0) {
+            root.travel(300ms, 0, 0);
+            root.sub -= 1;
+        } else if (root.panel > 0) {
+            root.hop(root.panel - 1);
+            root.panel -= 1;
+            root.sub = root.subs(root.panel) - 1;
+        } else if (root.at > 1) {
+            root.leave(-1);
+            root.show-page(root.at - 1);
+            root.panel = root.last-step;
+            root.sub = root.subs(root.panel) - 1;
+            root.arrive();
+        }
+    }
+    public function forward() {
+        if (root.guided) {
+            root.step-next();
+        } else {
+            root.show-page(root.at + 1);
+        }
+    }
+    public function back() {
+        if (root.guided) {
+            root.step-prev();
+        } else {
+            root.show-page(root.at - 1);
+        }
+    }
+    public function toggle-chrome() {
+        root.chrome = !root.chrome;
+    }
+    // Call before opening: the reader starts on the saved page, at rest,
+    // and a pull that closed it last time does not carry into this opening.
+    public function make-ready() {
+        root.panel = 0;
+        root.sub = 0;
+        root.pos = root.at - 1;
+        root.pull = 0px;
+        root.chrome = false;
+    }
+    function leave-reader() {
+        root.chrome = false;
+        root.close();
+    }
+
+    stopwatch := Timer {
+        interval: 260ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.brisk = false;
+        }
+    }
+
+    // The deck dims under the reader, and comes back as the page is pulled away.
+    Rectangle {
+        background: Theme.black;
+        opacity: root.t * (1 - min(1, root.shrink * 3.3));
+        visible: self.opacity > 0.01;
+    }
+
+    // The cover grows into the page and shrinks back onto the deck.
+    reader := Rectangle {
+        property <float> k: root.shrink * root.t;
+        visible: root.t > 0;
+        x: root.from-x * (1 - root.t) + root.width * self.k / 2;
+        y: root.from-y * (1 - root.t) + root.pull * root.t;
+        width: (root.from-w + (root.width - root.from-w) * root.t) * (1 - self.k);
+        height: (root.from-h + (root.height - root.from-h) * root.t) * (1 - self.k);
+        border-radius: 28px * min(1, self.k * 5);
+        clip: true;
+        background: Theme.black;
+
+        // Nothing under the reader takes a touch.
+        TouchArea { }
+
+        // Page mode: the held pages side by side. Each one goes when Rust
+        // lets its page go, and its texture with it.
+        if !root.guided: Rectangle {
+            width: reader.width;
+            height: reader.height;
+            for leaf in root.leaves: Rectangle {
+                x: (leaf.index - root.pos) * reader.width;
+                width: reader.width;
+                height: reader.height;
+                visible: abs(leaf.index - root.pos) < 1.5;
+                Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: leaf.picture;
+                    image-fit: contain;
+                }
+                if leaf.state == Fetch.missing: NoticeFace {
+                    notice: leaf.words;
+                }
+            }
+        }
+        // Panel mode.
+        if root.guided: Rectangle {
+            width: reader.width;
+            height: reader.height;
+            // The rest of the page: dark at rest, a faint glow while the
+            // view travels, so the eye sees where it is going. It is made
+            // again for each page, so it never keeps an earlier page.
+            for key in [root.at]: Image {
+                x: guide.x - root.vx * guide.wp;
+                y: guide.y - root.vy * guide.hp;
+                width: guide.wp;
+                height: guide.hp;
+                opacity: root.glow * root.swell;
+                visible: root.turn-dir == 0 && self.opacity > 0.01;
+                source: root.front.picture;
+            }
+            // The view a page change pushes out: it drifts away and fades.
+            if root.turn-dir != 0 && root.e < 1: gone := Rectangle {
+                property <length> wp: reader.width * root.oz;
+                property <length> hp: self.wp * root.plans[root.out-page].ratio;
+                x: (reader.width - self.width) * root.of - root.turn-dir * reader.width * 0.3 * root.e;
+                y: (reader.height - self.height) / 2;
+                width: root.ow * self.wp;
+                height: root.oh * self.hp;
+                opacity: 1 - root.e;
+                clip: true;
+                Image {
+                    x: -root.ox * gone.wp;
+                    y: -root.oy * gone.hp;
+                    width: gone.wp;
+                    height: gone.hp;
+                    source: root.leaf(root.out-page).picture;
+                }
+            }
+            // A window the size of the current box. A page change slides it in.
+            guide := Rectangle {
+                property <length> wp: reader.width * root.vz;
+                property <length> hp: self.wp * root.ratio;
+                x: (reader.width - self.width) * root.vf + root.turn-dir * reader.width * (1 - root.e);
+                y: (reader.height - self.height) / 2;
+                width: root.vw * self.wp;
+                height: root.vh * self.hp;
+                clip: true;
+                Image {
+                    x: -root.vx * guide.wp;
+                    y: -root.vy * guide.hp;
+                    width: guide.wp;
+                    height: guide.hp;
+                    source: root.front.picture;
+                }
+            }
+            // A page that cannot be fetched says so in its place.
+            if root.front.state == Fetch.missing: NoticeFace {
+                x: root.turn-dir * reader.width * (1 - root.e);
+                notice: root.front.words;
+            }
+        }
+        // The cover the reader grew out of fades as it opens.
+        if root.t < 1 && root.art-title == "": Image {
+            opacity: 1 - root.t;
+            width: reader.width;
+            height: reader.height;
+            source: root.art;
+            image-fit: contain;
+        }
+        if root.t < 1 && root.art-title != "": CoverTile {
+            opacity: 1 - root.t;
+            width: reader.width;
+            height: reader.height;
+            has-art: false;
+            title: root.art-title;
+        }
+
+        // One area owns page drags, the pull to close, and taps.
+        TouchArea {
+            property <int> axis;
+            property <length> start-y;
+            property <length> turn: min(self.width / 6, 64px);
+            property <float> dx: (self.mouse-x - self.pressed-x) / 1px;
+            property <float> dy: (self.absolute-position.y + self.mouse-y - self.start-y) / 1px;
+            enabled: root.t == 1;
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    self.axis = 0;
+                    self.start-y = self.absolute-position.y + self.mouse-y;
+                    root.brisk = true;
+                    stopwatch.running = false;
+                    stopwatch.running = true;
+                    root.dragging = true;
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    root.dragging = false;
+                    if (self.axis == 1) {
+                        if (self.dx * 1px < -self.turn || (self.dx < -18 && root.brisk)) {
+                            root.forward();
+                        } else if (self.dx * 1px > self.turn || (self.dx > 18 && root.brisk)) {
+                            root.back();
+                        } else {
+                            root.pos = root.at - 1;
+                        }
+                    } else if (self.axis == 2) {
+                        if (root.pull > 110px) {
+                            root.leave-reader();
+                        } else {
+                            root.pull = 0px;
+                        }
+                    } else if (self.axis == 0 && e.kind == PointerEventKind.up) {
+                        if (self.mouse-x < self.width * 0.28) {
+                            root.back();
+                        } else if (self.mouse-x > self.width * 0.72) {
+                            root.forward();
+                        } else {
+                            root.chrome = !root.chrome;
+                        }
+                    }
+                    self.axis = 0;
+                }
+            }
+            moved => {
+                if (self.axis == 0 && abs(self.dx) > 10 && abs(self.dx) >= abs(self.dy)) {
+                    self.axis = 1;
+                } else if (self.axis == 0 && self.dy > 10) {
+                    self.axis = 2;
+                } else if (self.axis == 0 && self.dy < -10) {
+                    self.axis = 3;
+                }
+                if (self.axis == 1 && !root.guided) {
+                    root.pos = root.band(root.at - 1 - self.dx / (self.width / 1px), root.count - 1);
+                }
+                if (self.axis == 2) {
+                    root.pull = max(0px, self.dy * 1px);
+                }
+            }
+        }
+
+        ReaderChrome {
+            x: 0px;
+            y: 0px;
+            width: reader.width;
+            height: reader.height;
+            shown: root.chrome;
+            live: root.t == 1;
+            title: root.title;
+            at: root.at;
+            count: root.count;
+            guided: root.guided;
+            answer: root.reduce ? 0ms : 200ms;
+            close => { root.leave-reader(); }
+            toggle-panels => {
+                root.panel = 0;
+                root.sub = 0;
+                root.pos = root.at - 1;
+                root.arrive();
+                root.guided = !root.guided;
+            }
+            pick(n) => { root.show-page(n); }
+        }
+    }
+}

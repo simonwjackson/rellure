@@ -1,0 +1,253 @@
+// The options of one item, on a sheet that rises from
+// the bottom edge. It fills the window; tap outside it or pull it down to
+// dismiss. Options are rows, so the list can grow without touching the home.
+import { Theme, Toggle } from "theme.slint";
+import { HolderLine } from "models.slint";
+
+export component ItemSheet inherits Rectangle {
+    in property <bool> shown;
+    in property <string> title;
+    in property <string> line;
+    in property <bool> kept;
+    // Where the item's content is (R38): this device's own state, then one
+    // line for each device that holds it, the reachable ones first, then a
+    // count of the holders that are not named. As quiet as one line.
+    in property <string> own-place;
+    in property <[HolderLine]> holders;
+    in property <string> more-holders;
+    // What the Devices row says at its right: that a device waits to join.
+    in property <string> devices-hint;
+    in property <bool> can-restart;
+    // A sentence for an option that could not be done. Empty hides it.
+    in property <string> note;
+    in property <duration> move: 300ms;
+    callback dismiss();
+    callback toggle-keep();
+    callback restart();
+    // The way to the Devices sheet. It is the last row of home's options.
+    callback devices();
+    property <length> pull;
+    property <bool> dragging;
+    // The lines under "Keep on this device", 22 px each, and the rows below.
+    property <int> place-lines: 1 + root.holders.length + (root.more-holders == "" ? 0 : 1);
+    // What each part gains from the gaps above it (see Theme): the title,
+    // its line, the rule under them, the Keep row's words and its lines.
+    property <length> title-gain: Theme.gain-s + Theme.gain-m;
+    property <length> line-gain: self.title-gain + Theme.gain-s;
+    property <length> rule-gain: self.line-gain + Theme.gain-m;
+    property <length> keep-gain: self.rule-gain + Theme.gain-m;
+    property <length> lines-gain: self.keep-gain + Theme.gain-s;
+    property <length> row-h: 56px + 2 * Theme.gain-m;
+    property <length> keep-end: 146px + self.lines-gain + root.place-lines * 22px + 12px + Theme.gain-m;
+    property <length> restart-y: self.keep-end + 1px;
+    property <length> devices-y: self.restart-y + self.row-h + 1px;
+    property <length> rows-end: self.devices-y + self.row-h;
+    property <length> rise: self.rows-end + (root.note == "" ? 17px : 65px + Theme.gain-s) + Theme.gain-m;
+
+    Rectangle {
+        background: Theme.black;
+        opacity: root.shown ? 0.6 : 0;
+        animate opacity { duration: root.move; easing: ease-out; }
+        TouchArea {
+            enabled: root.shown;
+            clicked => { root.dismiss(); }
+        }
+    }
+    panel := Rectangle {
+        x: (root.width - self.width) / 2;
+        y: root.shown ? root.height - root.rise + root.pull : root.height;
+        width: min(root.width, 560px);
+        height: root.rise + 40px;
+        border-radius: 22px;
+        background: #1f1d1a;
+        animate y { duration: root.dragging ? 0ms : root.move; easing: cubic-bezier(0.2, 0, 0, 1); }
+
+        TouchArea {
+            property <length> start-y;
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    self.start-y = self.absolute-position.y + self.mouse-y;
+                    root.dragging = true;
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    root.dragging = false;
+                    if (root.pull > 80px) {
+                        root.dismiss();
+                    }
+                    root.pull = 0px;
+                }
+            }
+            moved => {
+                root.pull = max(0px, self.absolute-position.y + self.mouse-y - self.start-y);
+            }
+        }
+        Rectangle {
+            x: (panel.width - 40px) / 2;
+            y: 10px + Theme.gain-s;
+            width: 40px;
+            height: 4px;
+            border-radius: 2px;
+            background: Theme.line;
+        }
+        Text {
+            x: Theme.pad;
+            y: 30px + root.title-gain;
+            width: panel.width - 2 * Theme.pad;
+            text: root.title;
+            color: Theme.paper;
+            font-size: Theme.heading;
+            font-weight: 700;
+            overflow: elide;
+        }
+        Text {
+            x: Theme.pad;
+            y: 68px + root.line-gain;
+            width: panel.width - 2 * Theme.pad;
+            text: root.line;
+            color: Theme.quiet;
+            font-size: Theme.small;
+            overflow: elide;
+        }
+        Rectangle {
+            x: Theme.pad;
+            y: 104px + root.rule-gain;
+            width: panel.width - 2 * Theme.pad;
+            height: 1px;
+            background: Theme.line;
+        }
+        Text {
+            x: Theme.pad;
+            y: 118px + root.keep-gain;
+            width: panel.width - 2 * Theme.pad - 72px;
+            text: "Keep on this device";
+            color: Theme.paper;
+        }
+        Text {
+            x: Theme.pad;
+            y: 146px + root.lines-gain;
+            width: panel.width - 2 * Theme.pad - 72px;
+            height: 22px;
+            text: root.own-place;
+            color: Theme.quiet;
+            font-size: Theme.small;
+            overflow: elide;
+        }
+        for holder[i] in root.holders: Rectangle {
+            x: Theme.pad;
+            y: 168px + root.lines-gain + i * 22px;
+            width: panel.width - 2 * Theme.pad - 72px;
+            height: 22px;
+            // The status keeps its width; a long name gives way.
+            Text {
+                x: 0px;
+                width: parent.width - said.width - Theme.gap;
+                height: parent.height;
+                text: holder.name;
+                color: Theme.quiet;
+                font-size: Theme.small;
+                overflow: elide;
+            }
+            said := Text {
+                x: parent.width - self.width;
+                width: min(self.preferred-width, parent.width * 0.7);
+                height: parent.height;
+                text: holder.status;
+                color: Theme.quiet;
+                font-size: Theme.small;
+                horizontal-alignment: right;
+                overflow: elide;
+            }
+        }
+        if root.more-holders != "": Text {
+            x: Theme.pad;
+            y: 168px + root.lines-gain + root.holders.length * 22px;
+            width: panel.width - 2 * Theme.pad - 72px;
+            height: 22px;
+            text: root.more-holders;
+            color: Theme.quiet;
+            font-size: Theme.small;
+            overflow: elide;
+        }
+        Toggle {
+            x: panel.width - Theme.pad - 52px;
+            y: 132px + root.keep-gain + Theme.gain-s / 2;
+            on: root.kept;
+        }
+        TouchArea {
+            x: 0px;
+            y: 105px + root.rule-gain;
+            width: panel.width;
+            height: root.keep-end - self.y;
+            clicked => { root.toggle-keep(); }
+        }
+        Rectangle {
+            x: Theme.pad;
+            y: root.keep-end;
+            width: panel.width - 2 * Theme.pad;
+            height: 1px;
+            background: Theme.line;
+        }
+        Text {
+            x: Theme.pad;
+            y: root.restart-y;
+            width: panel.width - 2 * Theme.pad;
+            height: root.row-h;
+            text: root.can-restart ? "Start again from the beginning" : "Not started";
+            color: root.can-restart ? Theme.paper : Theme.quiet;
+            vertical-alignment: center;
+        }
+        TouchArea {
+            x: 0px;
+            y: root.restart-y;
+            width: panel.width;
+            height: root.row-h;
+            enabled: root.can-restart;
+            clicked => { root.restart(); }
+        }
+        Rectangle {
+            x: Theme.pad;
+            y: root.devices-y - 1px;
+            width: panel.width - 2 * Theme.pad;
+            height: 1px;
+            background: Theme.line;
+        }
+        Text {
+            x: Theme.pad;
+            y: root.devices-y;
+            width: panel.width - 2 * Theme.pad;
+            height: root.row-h;
+            text: "Devices";
+            color: Theme.paper;
+            vertical-alignment: center;
+        }
+        Text {
+            x: Theme.pad + 90px;
+            y: root.devices-y;
+            width: panel.width - 2 * Theme.pad - 90px;
+            height: root.row-h;
+            text: root.devices-hint;
+            color: Theme.quiet;
+            font-size: Theme.small;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        TouchArea {
+            x: 0px;
+            y: root.devices-y;
+            width: panel.width;
+            height: root.row-h;
+            clicked => { root.devices(); }
+        }
+        if root.note != "": Text {
+            x: Theme.pad;
+            y: root.rows-end + 7px + Theme.gain-s;
+            width: panel.width - 2 * Theme.pad;
+            height: 40px;
+            text: root.note;
+            color: Theme.quiet;
+            font-size: Theme.small;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+    }
+}

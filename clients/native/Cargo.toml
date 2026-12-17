@@ -1,0 +1,29 @@
+[package]
+name = "reader-native"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+reader-library = { path = "../library" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+libc = "0.2"
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+slint = { version = "=1.14.1", default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "renderer-femtovg"] }
+# Inline emphasis is typeset with the Parley layout and the font collection
+# that Slint's renderer uses, so its lines break where Slint's would. These
+# are Slint's own crates at its exact version; the renderer enables the same
+# features, so nothing new is built.
+i-slint-core = { version = "=1.14.1", default-features = false, features = ["std", "shared-parley"] }
+i-slint-common = { version = "=1.14.1", default-features = false, features = ["shared-fontique"] }
+# Hyphenation patterns for English only (M3): Liang's patterns as
+# hyph-utf8 ships them (hyph-en-us, see `src/hyphen.rs` for the notice),
+# compiled into the crate's tries. About 27 KiB; no other language.
+hypher = { version = "=0.1.8", default-features = false, features = ["alloc", "english"] }
+
+[build-dependencies]
+slint-build = "=1.14.1"
+
+[dev-dependencies]
+i-slint-backend-testing = "=1.14.1"

@@ -1,0 +1,12 @@
+// What the Listen control in the book's reading controls says, as Rust
+// words it: the one action and the line beside it. `alert` is true when the
+// line says what went wrong.
+export global Listening {
+    in property <string> action;
+    in property <string> line;
+    in property <bool> alert;
+    // The action was tapped.
+    callback act();
+    // The book closed: stop listening.
+    callback quiet();
+}

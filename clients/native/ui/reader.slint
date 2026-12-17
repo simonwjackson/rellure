@@ -1,0 +1,537 @@
+import { Theme } from "theme.slint";
+import { Card, Notice, HomeMode, PagePlan, Leaf, Fetch, Step, Block, ChapterView, DeviceRow, HolderLine, PlaceSide } from "models.slint";
+import { ItemSheet } from "sheet.slint";
+import { DevicesSheet, RemoveSheet } from "devices.slint";
+import { PlacesSheet } from "places.slint";
+import { HomeView } from "home-view.slint";
+import { NoticeFace } from "notice.slint";
+import { BookView } from "book-view.slint";
+import { ComicView } from "comic-view.slint";
+import { Listening } from "listen.slint";
+export { Listening }
+export { Theme }
+export { Card, Notice, HomeMode, PagePlan, Leaf, Fetch, Step, Block, ChapterView, DeviceRow, HolderLine, PlaceSide }
+
+export component Reader inherits Window {
+    title: "Reader";
+    background: Theme.black;
+    min-width: 300px;
+    min-height: 420px;
+    preferred-width: 608px;
+    preferred-height: 1344px;
+    default-font-family: "Roboto";
+    default-font-size: Theme.body;
+    forward-focus: keys;
+
+    // The library, as the Rust adapters hand it over: what home shows, the
+    // deck in front, and the shelf by kind.
+    in property <HomeMode> mode;
+    in property <Notice> notice;
+    in property <[Card]> front;
+    in property <[Card]> comics;
+    in property <[Card]> books;
+    // True when the notice on home may lead to Devices: this device is in
+    // the group, and home has no deck with its More to lead there.
+    in property <bool> notice-leads;
+    // Where the content of the item on the options sheet is (R38), and
+    // what its Devices row says.
+    in property <string> own-place;
+    in property <[HolderLine]> holders;
+    in property <string> more-holders;
+    in property <string> devices-hint;
+    // The Devices sheet: its line under the title, and its rows.
+    in-out property <bool> devices-open: false;
+    in property <string> devices-line;
+    in property <[DeviceRow]> device-rows;
+    // The two-places sheet: the question, the two places, and whether the
+    // library is asked to keep one.
+    in-out property <bool> choosing: false;
+    // The slot of an item that was tapped and waits for the library's word
+    // on its place (-1: none), and that word: 0 wait, 1 open, 2 two places.
+    property <int> awaited: -1;
+    property <int> answer;
+    in property <string> places-line;
+    in property <[PlaceSide]> places;
+    in property <bool> places-busy;
+    // Which pair the two-places sheet shows. A choice names the pair it
+    // was made on.
+    in property <int> places-serial;
+    // A sentence on the options sheet when an option could not be done,
+    // and one on the Text sheet while the text settings are not saved.
+    in-out property <string> sheet-note;
+    in property <string> text-note;
+    // The comic that is open: how many pages it has, a plan for each, and
+    // the pages held decoded (the page in view and its two neighbours).
+    in property <int> page-count;
+    in property <[PagePlan]> plans;
+    in property <[Leaf]> leaves;
+    // The book that is open: its chapter titles in reading order, and its
+    // chapters, with text for the chapter in view and its two neighbours.
+    in property <[string]> chapter-titles;
+    in property <[ChapterView]> chapters;
+    // Tell the library. `open-item` runs before the reader opens, so the
+    // page in view is set by the time the reader reads it. It answers 1
+    // when the reader may open. It answers 2 when the item has two saved
+    // places: the two-places sheet comes up, and the reader opens after
+    // the person kept one (`open-chosen`). It answers 0 while the library
+    // is asked for the item's place: the reader goes on when it answers
+    // (`open-waited`).
+    // `turned` names the comic page now in view; `released` says the comic
+    // has closed.
+    callback open-item(int) -> int;
+    // The person kept one of the two places: 0 or 1.
+    callback keep-place(int, int);
+    // The two-places sheet went away without a choice.
+    callback places-left();
+    // The options sheet came up for the item in this slot.
+    callback item-asked(int);
+    // The Devices sheet came up, or went away.
+    callback devices-shown(bool);
+    // Admit the waiting device with this id and code. Remove the member,
+    // or refuse the waiting device, with this id.
+    callback admit(string, string);
+    callback remove(string);
+    callback turned(int);
+    callback released();
+    // The book's place changed by a turn (`book-turned`), or its chapter
+    // was cut into pages (`book-repaged`: its text came, or the window or
+    // the text size changed): the chapter, the page in it from 0, and how
+    // many pages the chapter has.
+    callback book-turned(int, int, int);
+    callback book-repaged(int, int, int);
+    callback book-released();
+    // The column the book is set in changed: its width (`book-measure`),
+    // its text size (`book-size`) or its measured line (`book-line`, which
+    // follows the scale factor). Rust sets blocks with inline emphasis for
+    // that column again.
+    callback book-measured();
+    // The text size (a step from 0 to 3) or the page colour changed.
+    callback styled(int, bool);
+    callback keep(int, bool);
+    callback restart(int);
+    // The shelf rows in view changed: see `comics-from` to `books-to`.
+    callback shelf-moved();
+
+    // State at rest. The deck item in front, and where the deck is.
+    in-out property <int> lead <=> home-view.lead;
+    in-out property <float> deck <=> home-view.deck;
+    in-out property <bool> open: false;
+    in-out property <float> pos <=> comic-view.pos;
+    in-out property <bool> guided <=> comic-view.guided;
+    in-out property <int> panel <=> comic-view.panel;
+    in-out property <bool> chrome <=> comic-view.chrome;
+    in-out property <bool> reduce: false;
+    in-out property <length> scroll <=> home-view.scroll;
+    // The deck's layout as home draws it now: where the first cover is,
+    // the cover's size, whether the whole row fits the window, and the
+    // box of the facts under the cover in front.
+    out property <length> deck-row-x: home-view.row-x;
+    out property <bool> deck-row-fits: home-view.row-fits;
+    out property <length> deck-cover-w: home-view.cover-w;
+    out property <length> deck-cover-h: home-view.cover-h;
+    out property <length> facts-x: home-view.facts-x;
+    out property <length> facts-w: home-view.facts-w;
+    // The vertical rhythm gives way to the window's height (Theme.room).
+    init => {
+        Theme.room = root.height;
+    }
+    changed height => { Theme.room = root.height; }
+    // The item that is open, or was open last, and the comic page in view.
+    property <Card> reading;
+    in-out property <int> at: 1;
+    in-out property <bool> book-open: false;
+    in-out property <int> book-chapter: 0;
+    in-out property <int> book-page: 0;
+    in-out property <int> book-step: 1;
+    in-out property <bool> book-paper: false;
+    in-out property <bool> book-chrome: false;
+    in-out property <int> book-sheet: 0;
+    // Motion as it is now, for the tests: how open each reader is (0 to
+    // 1), and how far the book's page in front sits toward its neighbour.
+    out property <float> comic-t: comic-view.t;
+    out property <float> book-t: book-view.t;
+    out property <float> book-slide: book-view.slide;
+    // How many pages the chapter in view is cut into, and whether the book
+    // shows two of them side by side (then `book-page` is the left one).
+    out property <int> book-pages: book-view.pages;
+    out property <bool> book-two: book-view.two;
+    // The spread in front has a right page (not a chapter's odd last page).
+    out property <bool> book-right: book-view.right-shown;
+    // The column the book is set in, for Rust (see `book-measured`).
+    out property <length> book-measure: book-view.measure;
+    out property <length> book-size: book-view.size;
+    out property <length> book-line: book-view.line;
+    // A page's height, to find the text at the top of the page in view.
+    out property <length> book-page-h: book-view.page-h;
+    changed book-measure => { root.book-measured(); }
+    changed book-size => { root.book-measured(); }
+    changed book-line => { root.book-measured(); }
+
+    // What home has in view, for Rust: the shelf tiles to decode cover
+    // art for, and how wide the cover and a tile are drawn.
+    out property <int> comics-from: home-view.comics-from;
+    out property <int> comics-to: home-view.comics-to;
+    out property <int> books-from: home-view.books-from;
+    out property <int> books-to: home-view.books-to;
+    out property <float> cover-px: home-view.cover-px;
+    out property <float> tile-px: home-view.tile-px;
+    // The rectangle the reader grows out of and shrinks back into.
+    property <length> from-x;
+    property <length> from-y;
+    property <length> from-w;
+    property <length> from-h;
+    // The remove question is up, and the member it asks about. It keeps the
+    // device, not its row: the list can change under the question.
+    in-out property <bool> leaving: false;
+    out property <DeviceRow> leaver;
+    property <bool> devices-rest: false;
+    // The reader has covered the two-places sheet: it can go.
+    changed comic-t => {
+        if (root.comic-t == 1) {
+            root.choosing = false;
+        }
+    }
+    changed book-t => {
+        if (root.book-t == 1) {
+            root.choosing = false;
+        }
+    }
+    // A closing book stops listening at once, not when its move ends.
+    changed book-open => {
+        if (!root.book-open) {
+            Listening.quiet();
+        }
+    }
+    // The sheet, and the card it is about: 0 the deck, 1 comics, 2 books.
+    in-out property <bool> sheet: false;
+    in-out property <int> sheet-group: 0;
+    in-out property <int> sheet-index: 0;
+    property <Card> asked: self.sheet-group == 0 ? self.front[self.sheet-index] : self.sheet-group == 1 ? self.comics[self.sheet-index] : self.books[self.sheet-index];
+    public function ask-item(group: int, index: int) {
+        root.ask(group, index);
+    }
+    function ask(group: int, index: int) {
+        root.sheet-note = "";
+        root.sheet-group = group;
+        root.sheet-index = index;
+        root.item-asked(root.asked.slot);
+        root.sheet = true;
+    }
+    // The Devices sheet rises over whatever called it, and its list starts
+    // at its top. A remove question left open does not come back with it.
+    public function show-devices() {
+        root.leaving = false;
+        devices-sheet.place();
+        root.devices-shown(true);
+        root.devices-open = true;
+    }
+    // The question about a device goes away. For a moment the rows under
+    // it take no tap: a second tap was meant for the question.
+    public function end-question() {
+        root.leaving = false;
+        root.devices-rest = true;
+        rest.stop();
+        rest.start();
+    }
+    function hide-devices() {
+        root.leaving = false;
+        root.devices-open = false;
+        root.devices-shown(false);
+    }
+    public function ask-remove(i: int) {
+        root.ask-leave(root.device-rows[i]);
+    }
+    function ask-leave(device: DeviceRow) {
+        root.leaver = device;
+        root.leaving = true;
+    }
+    // The person kept a place: the reader opens on it, over the sheet. The
+    // sheet goes when the reader covers it (see `comic-t` and `book-t`).
+    public function open-chosen() {
+        if (root.choosing) {
+            root.open-reading();
+        }
+    }
+    // The library was asked for the place of the item in this slot, and
+    // has answered. The reader goes on if nothing else came up meanwhile.
+    public function open-waited(slot: int) {
+        if (root.awaited == slot && !root.open && !root.book-open && !root.sheet && !root.devices-open && !root.choosing) {
+            root.open-reading();
+        }
+    }
+    function open-reading() {
+        root.awaited = -1;
+        root.answer = root.open-item(root.reading.slot);
+        if (root.answer == 0) {
+            root.awaited = root.reading.slot;
+        } else if (root.answer == 2) {
+            root.choosing = true;
+        } else if (root.reading.is-book) {
+            root.book-chrome = false;
+            book-view.make-ready();
+            root.book-open = true;
+        } else {
+            comic-view.make-ready();
+            root.open = true;
+        }
+    }
+    // Open a card from the rectangle its cover is drawn in. The deck turns
+    // to the item when it holds it, so the reader closes onto what was read.
+    function open-card(card: Card, x: length, y: length, w: length, h: length) {
+        root.from-x = x;
+        root.from-y = y;
+        root.from-w = w;
+        root.from-h = h;
+        root.reading = card;
+        if (card.front >= 0) {
+            home-view.focus-issue(card.front);
+        }
+        root.open-reading();
+    }
+    public function open-front() {
+        home-view.open-front();
+    }
+    public function open-comic(i: int) {
+        home-view.open-comic(i);
+    }
+    // Put the open book on a saved place: a share of the chapter in view.
+    public function book-restore(share: float) {
+        book-view.restore(share);
+    }
+    // The text of the chapter in view has come: cut it into pages.
+    public function book-settle() {
+        book-view.settle();
+    }
+    public function book-jump(n: int) {
+        book-view.show-page(n);
+    }
+    public function book-contents() {
+        book-view.show-contents();
+    }
+    public function show-end() {
+        home-view.show-end();
+    }
+    public function open-book(i: int) {
+        home-view.open-book(i);
+    }
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (root.book-open) {
+                if (e.text == Key.Escape) {
+                    root.book-open = false;
+                } else if (e.text == Key.RightArrow) {
+                    book-view.forward();
+                } else if (e.text == Key.LeftArrow) {
+                    book-view.back();
+                } else if (e.text == " ") {
+                    book-view.toggle-chrome();
+                }
+                return accept;
+            }
+            if (e.text == "b" && !root.open && !root.sheet && !root.devices-open && !root.choosing) {
+                root.open-book(0);
+                return accept;
+            }
+            if (e.text == Key.Escape && root.open) {
+                root.open = false;
+                return accept;
+            }
+            // The sheets, the one on top first. While one is up, keys go
+            // no further: nothing opens or turns under it.
+            if (root.leaving) {
+                if (e.text == Key.Escape) {
+                    root.end-question();
+                }
+                return accept;
+            }
+            if (root.devices-open) {
+                if (e.text == Key.Escape) {
+                    root.hide-devices();
+                }
+                return accept;
+            }
+            if (root.choosing && !root.open) {
+                if (e.text == Key.Escape && !root.places-busy) {
+                    root.choosing = false;
+                    root.places-left();
+                } else if ((e.text == "1" || e.text == "2") && !root.places-busy) {
+                    root.keep-place(e.text == "1" ? 0 : 1, root.places-serial);
+                }
+                return accept;
+            }
+            if (e.text == Key.Escape && root.sheet) {
+                root.sheet = false;
+                return accept;
+            }
+            if (e.text == "d" && !root.open && root.mode != HomeMode.waiting && (root.mode == HomeMode.shelf || root.notice-leads)) {
+                root.show-devices();
+                return accept;
+            }
+            if (e.text == Key.Return && !root.open) {
+                root.open-front();
+                return accept;
+            }
+            if (e.text == " " && root.open) {
+                comic-view.toggle-chrome();
+                return accept;
+            }
+            if (e.text == Key.RightArrow) {
+                if (root.open) {
+                    comic-view.forward();
+                } else {
+                    home-view.focus-issue(root.lead + 1);
+                }
+                return accept;
+            }
+            if (e.text == Key.LeftArrow) {
+                if (root.open) {
+                    comic-view.back();
+                } else {
+                    home-view.focus-issue(root.lead - 1);
+                }
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    // In place of the library: nothing to read yet, or no server.
+    if root.mode == HomeMode.notice: NoticeFace {
+        notice: root.notice;
+        action: root.notice-leads ? "Devices" : "";
+        acted => { root.show-devices(); }
+    }
+
+    // Home: the deck and the shelf as one tall sheet that moves under the
+    // window, and the one area that owns every touch on it.
+    home-view := HomeView {
+        mode: root.mode;
+        front: root.front;
+        comics: root.comics;
+        books: root.books;
+        reduce: root.reduce;
+        covered: root.open || root.book-open || root.sheet || root.choosing || root.devices-open;
+        open-card(card, x, y, w, h) => { root.open-card(card, x, y, w, h); }
+        ask(group, index) => { root.ask(group, index); }
+        shelf-moved => { root.shelf-moved(); }
+    }
+
+    // Two saved places, when an item is opened. It is under the readers:
+    // the reader that opens on the kept place grows over it.
+    PlacesSheet {
+        shown: root.choosing;
+        reduce: root.reduce;
+        title: root.reading.title;
+        line: root.places-line;
+        sides: root.places;
+        busy: root.places-busy;
+        dismiss => {
+            if (!root.places-busy) {
+                root.choosing = false;
+                root.places-left();
+            }
+        }
+        serial: root.places-serial;
+        choose(i, serial) => { root.keep-place(i, serial); }
+    }
+
+    comic-view := ComicView {
+        open: root.open;
+        from-x: root.from-x;
+        from-y: root.from-y;
+        from-w: root.from-w;
+        from-h: root.from-h;
+        reduce: root.reduce;
+        title: root.reading.title;
+        count: root.page-count;
+        art: root.reading.art;
+        art-title: root.reading.has-art ? "" : root.reading.title;
+        at: root.at;
+        plans: root.plans;
+        leaves: root.leaves;
+        close => { root.open = false; }
+        show(n) => {
+            root.at = n;
+            root.turned(n);
+        }
+        released => { root.released(); }
+    }
+
+    book-view := BookView {
+        open: root.book-open;
+        from-x: root.from-x;
+        from-y: root.from-y;
+        from-w: root.from-w;
+        from-h: root.from-h;
+        jacket: root.reading.art;
+        jacket-title: root.reading.has-art ? "" : root.reading.title;
+        reduce: root.reduce;
+        chapter <=> root.book-chapter;
+        page <=> root.book-page;
+        step <=> root.book-step;
+        paper <=> root.book-paper;
+        chrome <=> root.book-chrome;
+        sheet <=> root.book-sheet;
+        chapter-titles: root.chapter-titles;
+        chapters: root.chapters;
+        text-note: root.text-note;
+        close => { root.book-open = false; }
+        turned => { root.book-turned(self.chapter, self.page, self.pages); }
+        repaged => { root.book-repaged(self.chapter, self.page, self.pages); }
+        styled => { root.styled(self.step, self.paper); }
+        released => { root.book-released(); }
+    }
+
+    // The options of one item. Hold a cover, or tap More, to call it up.
+    ItemSheet {
+        shown: root.sheet;
+        title: root.asked.title;
+        line: root.asked.detail;
+        kept: root.asked.kept;
+        own-place: root.own-place;
+        holders: root.holders;
+        more-holders: root.more-holders;
+        devices-hint: root.devices-hint;
+        can-restart: root.asked.started;
+        note: root.sheet-note != "" ? root.sheet-note : root.asked.note;
+        move: root.reduce ? 0ms : 300ms;
+        dismiss => { root.sheet = false; }
+        toggle-keep => { root.keep(root.asked.slot, !root.asked.kept); }
+        restart => { root.restart(root.asked.slot); }
+        devices => { root.show-devices(); }
+    }
+
+    // The devices of the group, over home's options or over a notice.
+    devices-sheet := DevicesSheet {
+        shown: root.devices-open;
+        reduce: root.reduce;
+        line: root.devices-line;
+        rows: root.device-rows;
+        dismiss => { root.hide-devices(); }
+        rest: root.devices-rest;
+        admit(id, code) => { root.admit(id, code); }
+        ask-remove(device) => { root.ask-leave(device); }
+    }
+    rest := Timer {
+        interval: 800ms;
+        running: false;
+        triggered => {
+            self.stop();
+            root.devices-rest = false;
+        }
+    }
+
+    // Before a member is removed, or a device that waits is refused.
+    RemoveSheet {
+        shown: root.devices-open && root.leaving;
+        reduce: root.reduce;
+        name: root.leaver.name;
+        waits: root.leaver.waits;
+        code-said: root.leaver.code-said;
+        dismiss => { root.end-question(); }
+        confirm => {
+            root.remove(root.leaver.id);
+            root.end-question();
+        }
+    }
+}

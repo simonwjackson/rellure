@@ -1,0 +1,585 @@
+// The book reader: a chapter is one column of text, laid out by Slint at
+// the window's width and the chosen text size, and cut into pages on line
+// edges. A window with room for two columns at a full reading measure
+// shows two pages side by side (a spread) and turns a spread at a time.
+// It fills the window and grows out of a cover. Rust hands over the
+// chapter titles and the blocks of the chapters it holds.
+import { Theme } from "theme.slint";
+import { Block, ChapterView, Fetch } from "models.slint";
+import { NoticeFace } from "notice.slint";
+import { CoverTile } from "tile.slint";
+import { BookChrome } from "book-chrome.slint";
+import { TextSheet, ContentsSheet } from "book-sheets.slint";
+
+// One page: a window onto the whole chapter, shifted to show page `index`.
+// Every block's height is a whole number of lines, so a page of whole lines
+// never cuts through one.
+component PageColumn inherits Rectangle {
+    in property <[Block]> blocks;
+    // The page to show, or the first page of the spread to show. -1 means
+    // the chapter's last page, or the start of its last spread.
+    in property <int> index;
+    // Pages per spread (1 or 2), and which page of the spread this column
+    // shows: 0 the left or only one, 1 the right one.
+    in property <int> per: 1;
+    in property <int> side: 0;
+    in property <length> size;
+    in property <length> line;
+    in property <length> page-h;
+    in property <color> ink;
+    out property <int> pages: max(1, ceil(column.preferred-height / root.page-h - 0.01));
+    property <int> last-first: root.pages - 1 - (root.pages - 1 - floor((root.pages - 1) / root.per) * root.per);
+    property <int> first-page: root.index < 0 ? root.last-first : min(root.index, root.pages - 1);
+    // The right page of a chapter's last spread, when it has an odd number
+    // of pages: nothing to show.
+    out property <bool> blank: root.first-page + root.side > root.pages - 1;
+    property <int> shown: min(root.first-page + root.side, root.pages - 1);
+    height: root.page-h;
+    clip: true;
+
+    column := VerticalLayout {
+        x: 0px;
+        y: -root.shown * root.page-h;
+        width: root.width;
+        height: self.preferred-height;
+        spacing: 0px;
+        padding: 0px;
+        alignment: start;
+        // Kinds: 0 paragraph, 1 chapter title, 2 quotation, 3 first paragraph.
+        // A block with inline emphasis, or with a line that ends at a soft
+        // hyphen, comes with its runs, set in Rust (`typeset.rs`) as this
+        // Text would set them; a run that ends a hyphenated line carries
+        // its hyphen. Rust copies the indent, sizes and faces below, so
+        // change them in both places.
+        for block in root.blocks: Rectangle {
+            property <int> above: block.above;
+            property <int> below: block.below;
+            property <bool> rich: block.runs.length > 0;
+            height: (self.above + max(1, ceil((self.rich ? block.height : words.preferred-height) / root.line - 0.2)) + self.below) * root.line;
+            words := Text {
+                x: block.kind == 2 ? root.size * 1.5 : 0px;
+                y: parent.above * root.line;
+                width: parent.width - 2 * self.x;
+                visible: !parent.rich;
+                text: parent.rich ? "" : (block.kind == 0 ? "\u{2003}" : "") + block.text;
+                color: root.ink;
+                font-family: "Literata";
+                font-size: block.kind == 1 ? root.size * 1.5 : root.size;
+                font-weight: block.kind == 1 ? 700 : 400;
+                font-italic: block.kind == 2;
+                wrap: word-wrap;
+                vertical-alignment: top;
+            }
+            for run in block.runs: Text {
+                x: words.x + run.x;
+                y: words.y + run.y;
+                text: run.text;
+                color: root.ink;
+                font-family: "Literata";
+                font-size: block.kind == 1 ? root.size * 1.5 : root.size;
+                font-weight: run.bold ? 700 : 400;
+                font-italic: run.italic;
+                vertical-alignment: top;
+            }
+        }
+    }
+}
+
+export component BookView inherits Rectangle {
+    in property <bool> open;
+    in property <length> from-x;
+    in property <length> from-y;
+    in property <length> from-w;
+    in property <length> from-h;
+    // The cover the book grows out of, or its title when it has no cover art.
+    in property <image> jacket;
+    in property <string> jacket-title;
+    in property <bool> reduce;
+    // The book: its chapter titles in reading order, and its chapters. Rust
+    // fills the blocks of the chapter in view and of its two neighbours.
+    in property <[string]> chapter-titles;
+    in property <[ChapterView]> chapters;
+    // A sentence for the Text sheet. Empty hides it.
+    in property <string> text-note;
+    in-out property <int> chapter;
+    in-out property <int> page;
+    // Text size: a step from 0 to 3.
+    in-out property <int> step: 1;
+    in-out property <bool> paper;
+    in-out property <bool> chrome;
+    // 0 no sheet, 1 Text, 2 Contents.
+    in-out property <int> sheet;
+    out property <int> pages: current.pages;
+    out property <int> last-chapter: root.chapter-titles.length - 1;
+    callback close();
+    // The reader turned a page, or went to another chapter.
+    callback turned();
+    // The pages of the chapter in view were cut again, and `page` follows.
+    callback repaged();
+    // The text size or the page colour changed.
+    callback styled();
+    // The book has shrunk back onto its cover: its chapters can go.
+    callback released();
+    property <ChapterView> here: root.chapters[root.chapter];
+
+    // Type and page geometry, all from the window and the text size. Rust
+    // sets blocks with inline emphasis for this measure and size.
+    out property <length> size: root.step == 0 ? 17px : root.step == 1 ? 19px : root.step == 2 ? 21px : 24px;
+    // The measured line. It changes with the window's scale factor, which
+    // Slint does not report: Rust sets emphasis again when it changes.
+    out property <length> line: ruler.preferred-height / 20;
+    property <length> side: max(24px, min(64px, root.width * 0.07));
+    // Two columns when each can have a full reading measure: at least
+    // `two-em` ems beside a gutter. The measure never passes 34 ems.
+    property <length> room: root.width - 2 * root.side;
+    property <length> gutter: root.size * 2.5;
+    property <float> two-em: 30;
+    out property <bool> two: (root.room - root.gutter) / 2 >= root.size * root.two-em;
+    property <int> per: root.two ? 2 : 1;
+    out property <length> measure: root.two ? min(root.size * 34, (root.room - root.gutter) / 2) : min(root.room, root.size * 34);
+    property <length> spread-w: root.two ? 2 * root.measure + root.gutter : root.measure;
+    property <length> column-x: (root.width - root.spread-w) / 2;
+    property <length> right-x: root.measure + root.gutter;
+    property <length> folio: root.two ? 140px : 90px;
+    // The spread in front has a right page: not on a chapter's odd last page.
+    out property <bool> right-shown: root.two && root.page + 1 < current.pages;
+    property <length> top: 76px;
+    property <length> foot: 76px;
+    // The height of a page, a whole number of lines. Rust reads it to find
+    // the text at the top of a page.
+    out property <length> page-h: max(1, floor((root.height - root.top - root.foot) / root.line)) * root.line;
+    property <color> sheet-colour: root.paper ? #f1eadb : #000000;
+    property <color> ink: root.paper ? #1d1b18 : #d6d0c4;
+    animate sheet-colour, ink { duration: root.reduce ? 0ms : 240ms; easing: ease-out; }
+
+    // Motion. `t` is how open the reader is. `slide` is how far the page in
+    // front sits toward the next (positive) or the last one (negative): the
+    // finger's own value while it drags, and after that the offset it was
+    // let go at, run out to rest by a clock (`e` goes 0 to 1).
+    // How open the reader is, 0 to 1. It travels there in 400 ms; with
+    // reduced motion it is there at once. Slint fixes the animation of a
+    // bound property when the component is made, so a duration that
+    // depends on `reduce` would stay what it was then: the travelling
+    // value and the value at once are two properties.
+    property <float> opening: root.open ? 1 : 0;
+    out property <float> t: root.reduce ? (root.open ? 1 : 0) : self.opening;
+    property <bool> sliding;
+    property <float> drag;
+    property <float> rest;
+    property <int> tick: 0;
+    property <float> beat: 0;
+    property <float> base: -1;
+    property <float> e: max(0, min(1, (self.beat - self.base) / max(0.001, self.tick - self.base)));
+    out property <float> slide: self.sliding ? self.drag : self.rest * (1 - self.e);
+    // Where the reader is in the chapter, as a share of it. A turn marks
+    // it; when the chapter is cut into pages again (its text came, the
+    // window or the text size changed), the page follows it.
+    property <float> keep;
+    property <duration> turn-ms: 300ms;
+    property <bool> dragging;
+    property <bool> brisk;
+    property <length> pull;
+    property <bool> has-next: root.page + root.per < current.pages || root.chapter < root.last-chapter;
+    property <bool> has-last: root.page > 0 || root.chapter > 0;
+    animate opening { duration: 400ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+    changed t => {
+        if (root.t == 0) {
+            root.released();
+        }
+    }
+    changed pages => { root.settle(); }
+    // One column or two: the spread starts where the reader is.
+    changed two => { root.settle(); }
+    animate beat { duration: root.reduce ? 0ms : root.turn-ms; easing: ease-out-quint; }
+    animate pull { duration: root.dragging || root.reduce ? 0ms : 200ms; easing: ease-out-quint; }
+
+    // Call before opening: a pull that closed the book last time must not
+    // carry into this opening, and the page starts at rest.
+    public function make-ready() {
+        root.pull = 0px;
+        root.rest = 0;
+        root.sliding = false;
+    }
+    // Let the page go from offset `start` and run it out to rest.
+    function launch(start: float, ms: duration) {
+        root.rest = start;
+        root.sliding = false;
+        root.turn-ms = ms;
+        root.base = root.beat;
+        root.tick += 1;
+        root.beat = root.tick;
+    }
+    // The page a spread that holds page `p` starts on.
+    pure function spread-of(p: int) -> int {
+        return root.two ? floor(p / 2) * 2 : p;
+    }
+    // Mark the place of the page in view. The first page is the start.
+    function mark() {
+        root.keep = root.page <= 0 ? 0 : (root.page + 0.5) / current.pages;
+    }
+    // Cut the chapter in view into pages now, put the page on the marked
+    // place, and say so. Rust calls it when the chapter's text comes: a
+    // chapter of one page has as many pages as its empty stand-in had, so
+    // a change of the page count alone would not tell.
+    public function settle() {
+        root.page = root.spread-of(max(0, min(current.pages - 1, floor(root.keep * current.pages))));
+        root.repaged();
+    }
+    // Open on a saved place: a share of the chapter in view.
+    public function restore(share: float) {
+        root.keep = share;
+        root.page = root.spread-of(max(0, min(current.pages - 1, floor(root.keep * current.pages))));
+    }
+    public function show-page(n: int) {
+        root.rest = 0;
+        root.page = root.spread-of(max(0, min(current.pages - 1, n)));
+        root.mark();
+        root.turned();
+    }
+    // A turn keeps the page where the finger left it: the state moves on
+    // one page and the offset steps back by one in the same instant. A
+    // chapter entered from its end is marked at its end, so it shows its
+    // last page even when its text comes later. The page runs out to rest
+    // in `ms`: 300 ms for a tap on an edge or a key, and the settle time
+    // (240 ms) for a page a finger dragged and let go (DIRECTION.md).
+    public function forward() {
+        root.turn-forward(300ms);
+    }
+    public function back() {
+        root.turn-back(300ms);
+    }
+    function turn-forward(ms: duration) {
+        if (root.has-next) {
+            root.launch(root.slide - 1, ms);
+            if (root.page + root.per < current.pages) {
+                root.page += root.per;
+                root.mark();
+            } else {
+                root.chapter += 1;
+                root.page = 0;
+                root.keep = 0;
+            }
+            root.turned();
+        } else {
+            root.launch(root.slide, ms);
+        }
+    }
+    function turn-back(ms: duration) {
+        if (root.has-last) {
+            root.launch(root.slide + 1, ms);
+            if (root.page > 0) {
+                root.page = max(0, root.page - root.per);
+                root.mark();
+            } else {
+                root.page = root.spread-of(last.pages - 1);
+                root.chapter -= 1;
+                root.keep = 1;
+            }
+            root.turned();
+        } else {
+            root.launch(root.slide, ms);
+        }
+    }
+    // The Contents sheet comes up with the chapter being read in view.
+    public function show-contents() {
+        contents-sheet.place();
+        root.sheet = 2;
+    }
+    public function toggle-chrome() {
+        root.chrome = !root.chrome;
+    }
+    // A new text size keeps the reader's place as a share of the chapter.
+    function resize(to: int) {
+        root.keep = (root.page + 0.5) / current.pages;
+        root.step = to;
+        root.page = root.spread-of(min(current.pages - 1, floor(root.keep * current.pages)));
+        root.styled();
+    }
+
+    stopwatch := Timer {
+        interval: 260ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.brisk = false;
+        }
+    }
+    // Twenty lines of the body text, to measure one line exactly.
+    ruler := Text {
+        visible: false;
+        text: "X\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX";
+        font-family: "Literata";
+        font-size: root.size;
+    }
+
+    // Home dims under the book, and comes back as the page is pulled away.
+    Rectangle {
+        background: Theme.black;
+        opacity: root.t * (1 - min(1, root.pull / root.height * 2.5));
+        visible: self.opacity > 0.01;
+    }
+
+    // The frame grows from the cover to the window. The page inside does not
+    // move with it, so the text never re-wraps while it opens.
+    frame := Rectangle {
+        property <length> grow-x: root.from-x * (1 - root.t);
+        property <length> grow-y: root.from-y * (1 - root.t);
+        x: self.grow-x;
+        y: self.grow-y + root.pull * root.t;
+        width: root.from-w + (root.width - root.from-w) * root.t;
+        height: root.from-h + (root.height - root.from-h) * root.t;
+        border-radius: 28px * min(1, root.pull / 90px) * root.t + Theme.corner * (1 - root.t);
+        visible: root.t > 0;
+        clip: true;
+
+        Rectangle {
+            x: -frame.grow-x;
+            y: -frame.grow-y;
+            width: root.width;
+            height: root.height;
+            background: root.sheet-colour;
+
+            // Nothing under the book takes a touch.
+            TouchArea { }
+
+            // The spread in front, and the ones before and after it, which
+            // show only while the page is dragged or runs out. A right
+            // column exists only with two columns.
+            last := PageColumn {
+                x: root.column-x + (-1 - root.slide) * root.width;
+                y: root.top;
+                width: root.measure;
+                visible: root.slide < 0 && root.has-last;
+                blocks: root.chapters[root.page > 0 ? root.chapter : max(0, root.chapter - 1)].blocks;
+                index: root.page > 0 ? max(0, root.page - root.per) : -1;
+                per: root.per;
+                size: root.size;
+                line: root.line;
+                page-h: root.page-h;
+                ink: root.ink;
+            }
+            if root.two: PageColumn {
+                x: last.x + root.right-x;
+                y: root.top;
+                width: root.measure;
+                visible: last.visible && !self.blank;
+                blocks: last.blocks;
+                index: last.index;
+                per: 2;
+                side: 1;
+                size: root.size;
+                line: root.line;
+                page-h: root.page-h;
+                ink: root.ink;
+            }
+            current := PageColumn {
+                x: root.column-x - root.slide * root.width;
+                y: root.top;
+                width: root.measure;
+                blocks: root.here.blocks;
+                index: root.page;
+                per: root.per;
+                size: root.size;
+                line: root.line;
+                page-h: root.page-h;
+                ink: root.ink;
+            }
+            if root.two: PageColumn {
+                x: current.x + root.right-x;
+                y: root.top;
+                width: root.measure;
+                visible: root.right-shown;
+                blocks: current.blocks;
+                index: current.index;
+                per: 2;
+                side: 1;
+                size: root.size;
+                line: root.line;
+                page-h: root.page-h;
+                ink: root.ink;
+            }
+            next := PageColumn {
+                x: root.column-x + (1 - root.slide) * root.width;
+                y: root.top;
+                width: root.measure;
+                visible: root.slide > 0 && root.has-next;
+                blocks: root.chapters[root.page + root.per < current.pages ? root.chapter : min(root.last-chapter, root.chapter + 1)].blocks;
+                index: root.page + root.per < current.pages ? root.page + root.per : 0;
+                per: root.per;
+                size: root.size;
+                line: root.line;
+                page-h: root.page-h;
+                ink: root.ink;
+            }
+            if root.two: PageColumn {
+                x: next.x + root.right-x;
+                y: root.top;
+                width: root.measure;
+                visible: next.visible && !self.blank;
+                blocks: next.blocks;
+                index: next.index;
+                per: 2;
+                side: 1;
+                size: root.size;
+                line: root.line;
+                page-h: root.page-h;
+                ink: root.ink;
+            }
+
+            // A chapter that cannot be fetched says so in place of its text.
+            if root.here.state == Fetch.missing: NoticeFace {
+                x: -root.slide * root.width;
+                notice: root.here.words;
+                ink: root.ink;
+                quiet: root.ink.transparentize(0.4);
+            }
+
+            // Foot: the chapter and the page within it, as fine print.
+            Text {
+                x: root.column-x;
+                y: root.height - 48px;
+                width: root.spread-w - root.folio;
+                text: root.chapter-titles[root.chapter];
+                color: root.ink;
+                opacity: 0.5;
+                font-size: Theme.fine;
+                overflow: elide;
+            }
+            Text {
+                x: root.column-x + root.spread-w - root.folio;
+                y: root.height - 48px;
+                width: root.folio;
+                // A spread names both its pages; an odd last page alone.
+                text: (root.page + 1) + (root.right-shown ? "\u{2013}" + (root.page + 2) : "") + " of " + current.pages;
+                color: root.ink;
+                opacity: 0.5;
+                font-size: Theme.fine;
+                horizontal-alignment: right;
+            }
+
+            // One area owns page drags, the pull to close, and taps.
+            TouchArea {
+                property <int> axis;
+                property <length> start-y;
+                property <length> turn: min(self.width / 6, 64px);
+                property <float> dx: (self.mouse-x - self.pressed-x) / 1px;
+                property <float> dy: (self.absolute-position.y + self.mouse-y - self.start-y) / 1px;
+                enabled: root.t == 1;
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down) {
+                        self.axis = 0;
+                        self.start-y = self.absolute-position.y + self.mouse-y;
+                        root.brisk = true;
+                        stopwatch.running = false;
+                        stopwatch.running = true;
+                        root.dragging = true;
+                    } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                        root.dragging = false;
+                        if (self.axis == 1) {
+                            if (self.dx * 1px < -self.turn || (self.dx < -18 && root.brisk)) {
+                                root.turn-forward(Theme.settle);
+                            } else if (self.dx * 1px > self.turn || (self.dx > 18 && root.brisk)) {
+                                root.turn-back(Theme.settle);
+                            } else {
+                                root.launch(root.slide, Theme.settle);
+                            }
+                        } else if (self.axis == 2) {
+                            if (root.pull > 110px) {
+                                root.chrome = false;
+                                root.close();
+                            } else {
+                                root.pull = 0px;
+                            }
+                        } else if (self.axis == 0 && e.kind == PointerEventKind.up) {
+                            if (self.mouse-x < self.width * 0.28) {
+                                root.back();
+                            } else if (self.mouse-x > self.width * 0.72) {
+                                root.forward();
+                            } else {
+                                root.toggle-chrome();
+                            }
+                        }
+                        self.axis = 0;
+                    }
+                }
+                moved => {
+                    if (self.axis == 0 && abs(self.dx) > 10 && abs(self.dx) >= abs(self.dy)) {
+                        self.axis = 1;
+                        root.drag = root.slide;
+                        root.sliding = true;
+                    } else if (self.axis == 0 && self.dy > 10) {
+                        self.axis = 2;
+                    } else if (self.axis == 0 && self.dy < -10) {
+                        self.axis = 3;
+                    }
+                    if (self.axis == 1) {
+                        root.drag = -self.dx / (self.width / 1px) * ((self.dx < 0 && !root.has-next) || (self.dx > 0 && !root.has-last) ? 0.3 : 1);
+                    }
+                    if (self.axis == 2) {
+                        root.pull = max(0px, self.dy * 1px);
+                    }
+                }
+            }
+
+            BookChrome {
+                x: 0px;
+                y: 0px;
+                width: root.width;
+                height: root.height;
+                shown: root.chrome;
+                live: root.t == 1;
+                chapter: root.chapter-titles[root.chapter];
+                at: root.page + 1;
+                count: current.pages;
+                answer: root.reduce ? 0ms : 200ms;
+                close => {
+                    root.chrome = false;
+                    root.close();
+                }
+                contents => { root.show-contents(); }
+                text => { root.sheet = 1; }
+                pick(n) => { root.show-page(n - 1); }
+            }
+        }
+
+        // The cover the book grew out of fades as it opens.
+        if root.t < 1: CoverTile {
+            opacity: 1 - root.t;
+            width: frame.width;
+            height: frame.height;
+            border-radius: 0px;
+            art: root.jacket;
+            has-art: root.jacket-title == "";
+            title: root.jacket-title;
+        }
+    }
+
+    TextSheet {
+        shown: root.sheet == 1 && root.open;
+        step: root.step;
+        paper: root.paper;
+        note: root.text-note;
+        move: root.reduce ? 0ms : 300ms;
+        dismiss => { root.sheet = 0; }
+        resize(to) => { root.resize(to); }
+        set-paper(on) => {
+            root.paper = on;
+            root.styled();
+        }
+    }
+    contents-sheet := ContentsSheet {
+        shown: root.sheet == 2 && root.open;
+        titles: root.chapter-titles;
+        current: root.chapter;
+        move: root.reduce ? 0ms : 300ms;
+        dismiss => { root.sheet = 0; }
+        go(i) => {
+            root.rest = 0;
+            root.chapter = i;
+            root.page = 0;
+            root.keep = 0;
+            root.sheet = 0;
+            root.turned();
+        }
+    }
+}

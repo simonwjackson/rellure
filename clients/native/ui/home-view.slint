@@ -1,0 +1,335 @@
+// Home: the deck in front, then the shelf, and every touch on them. It
+// fills the window. The layout plan comes from its width and height. It
+// draws through HomeFace, scrolls, turns the deck, and tells the window
+// which card to open and which card to ask about.
+import { Theme } from "theme.slint";
+import { Card, HomeMode } from "models.slint";
+import { HomeFace } from "home.slint";
+
+export component HomeView inherits Rectangle {
+    in property <HomeMode> mode;
+    // The library: the deck in front, then the shelf by kind.
+    in property <[Card]> front;
+    in property <[Card]> comics;
+    in property <[Card]> books;
+    in property <bool> reduce;
+    // A reader or a sheet covers home: home takes no touch.
+    in property <bool> covered;
+    // The deck item in front, where the deck is, and home's scroll.
+    in-out property <int> lead: 0;
+    in-out property <float> deck: 0;
+    in-out property <length> scroll: 0px;
+    // Open this card from the rectangle its cover is drawn in.
+    callback open-card(Card, length, length, length, length);
+    // Ask for the options of a card: 0 the deck, 1 comics, 2 books.
+    callback ask(int, int);
+    // The shelf rows in view changed: see `comics-from` to `books-to`.
+    callback shelf-moved();
+
+    // Gesture state. `brisk` is true for the first 260 ms of a touch, so a
+    // short fast drag can count as a turn.
+    property <bool> brisk;
+    property <bool> dragging;
+    property <int> last-front: max(0, self.front.length - 1);
+    property <int> near: max(0, min(self.last-front, round(self.deck)));
+    animate deck { duration: root.dragging || root.reduce ? 0ms : Theme.settle; easing: ease-out-quint; }
+
+    // Layout plan: every size comes from home's width and height, which
+    // are the window's.
+    // The cover in front takes what its facts and a peek of the shelf
+    // leave. The shelf adds columns as the window widens. A kind with
+    // nothing in it takes no room.
+    // The facts: the title row (14 px down), the issue line (48 px down,
+    // 18 tall) and 14 px under it, each gap on the spacing scale.
+    property <length> facts-h: 80px + 2 * Theme.gain-m + Theme.gain-s;
+    property <length> peek: 150px;
+    out property <length> cover-h: min(self.width / 0.65, max(140px, self.height - self.facts-h - self.peek));
+    out property <length> cover-w: self.cover-h * 0.65;
+    property <length> cover-x: (self.width - self.cover-w) / 2;
+    property <length> pitch: self.cover-w + Theme.gap;
+    // The deck's row. `margin`: the room a cover keeps from the window's
+    // edges, none when the cover fills the width. `row-w`: every cover and
+    // gap. A row that fits between the margins is centred as a group. A
+    // longer one centres the cover in front but stops with the first cover
+    // at the left margin and the last at the right margin (`row-end` is
+    // how far it can move). `give`: how far a drag pulls a pinned row past
+    // its rest, at `resist` of the finger (as the deck and the scroll go
+    // past an end); it springs back on release.
+    property <float> resist: 0.3;
+    property <length> margin: min(Theme.pad, self.cover-x);
+    property <length> row-w: self.front.length * self.cover-w + self.last-front * Theme.gap;
+    out property <bool> row-fits: self.row-w + 2 * self.margin <= self.width;
+    property <length> row-end: max(0px, self.row-w + 2 * self.margin - self.width);
+    property <length> give;
+    animate give { duration: root.dragging || root.reduce ? 0ms : Theme.settle; easing: ease-out-quint; }
+    // Where the first cover is now.
+    out property <length> row-x: self.margin - root.shift(self.deck) - self.give;
+    // The facts share the edges of the cover in front, kept `pad` from the
+    // window's. Under a cover narrower than `facts-least` they keep that
+    // width and one edge of the cover, so the title is not cut to a letter.
+    property <length> facts-least: 320px;
+    // Where the cover of the issue the facts name comes to rest.
+    property <length> front-x: self.margin - root.shift(self.near) + self.near * self.pitch;
+    out property <length> facts-w: max(min(self.width - Theme.pad, self.front-x + self.cover-w) - max(Theme.pad, self.front-x), min(self.width - 2 * Theme.pad, self.facts-least));
+    out property <length> facts-x: max(Theme.pad, min(self.front-x, self.width - Theme.pad - self.facts-w));
+    property <int> cols: max(2, floor(self.width / 170px));
+    property <length> tile-w: (self.width - Theme.gap * (self.cols + 1)) / self.cols;
+    property <length> tile-h: self.tile-w / 0.65;
+    property <length> row-h: self.tile-h + Theme.gap + Theme.gain-s;
+    property <length> label-h: 52px + 2 * Theme.gain-m;
+    property <length> comics-y: self.cover-h + self.facts-h;
+    property <length> comics-h: self.comics.length > 0 ? self.label-h + ceil(self.comics.length / self.cols) * self.row-h : 0px;
+    property <length> books-y: self.comics-y + self.comics-h;
+    property <length> books-h: self.books.length > 0 ? self.label-h + ceil(self.books.length / self.cols) * self.row-h : 0px;
+    property <length> home-h: self.books-y + self.books-h + Theme.pad;
+    // The tiles of each kind that are in view, with two rows to spare on
+    // each side. Rust decodes cover art for these and lets the rest go.
+    out property <int> comics-from: (floor((self.scroll - self.comics-y - self.label-h) / self.row-h) - 2) * self.cols;
+    out property <int> comics-to: (floor((self.scroll + self.height - self.comics-y - self.label-h) / self.row-h) + 3) * self.cols - 1;
+    out property <int> books-from: (floor((self.scroll - self.books-y - self.label-h) / self.row-h) - 2) * self.cols;
+    out property <int> books-to: (floor((self.scroll + self.height - self.books-y - self.label-h) / self.row-h) + 3) * self.cols - 1;
+    // How wide the deck's cover and a tile are drawn, in physical pixels:
+    // the width Rust decodes their art for.
+    out property <float> cover-px: self.cover-w / 1phx;
+    out property <float> tile-px: self.tile-w / 1phx;
+    changed cover-px => { root.shelf-moved(); }
+    changed tile-px => { root.shelf-moved(); }
+    changed comics-from => { root.shelf-moved(); }
+    changed comics-to => { root.shelf-moved(); }
+    changed books-from => { root.shelf-moved(); }
+    changed books-to => { root.shelf-moved(); }
+    // Home's scroll: where it is, how far it can go, and the last two
+    // finger positions, 40 ms apart, that give a release its throw.
+    property <length> max-scroll: self.mode == HomeMode.shelf ? max(0px, self.home-h - self.height) : 0px;
+    property <duration> scroll-ms: Theme.settle;
+    property <length> prev-y;
+    property <length> last-y;
+    property <bool> held;
+    animate scroll { duration: root.dragging || root.reduce ? 0ms : root.scroll-ms; easing: ease-out-quint; }
+    // A window that widens holds more tiles in a row, so home gets shorter:
+    // the scroll keeps to its new end.
+    changed max-scroll => {
+        if (!root.dragging && root.scroll > root.max-scroll) {
+            root.scroll = root.max-scroll;
+        }
+    }
+
+    pure function band(raw: float, last: int) -> float {
+        return raw < 0 ? raw * root.resist : raw > last ? last + (raw - last) * root.resist : raw;
+    }
+    // How far the row rests to the left of the margin with deck position
+    // `at`: none for a row that fits (it is centred), else the cover at
+    // `at` centred but no further than either end.
+    pure function shift(at: float) -> length {
+        return root.row-fits ? root.margin - (root.width - root.row-w) / 2 : max(0px, min(root.row-end, at * root.pitch + root.margin - root.cover-x));
+    }
+    // The deck item under x, or -1 in a gap or margin.
+    pure function cover-at(x: length) -> int {
+        return root.cover-in-cell(x, floor((x - root.row-x) / root.pitch));
+    }
+    pure function cover-in-cell(x: length, i: int) -> int {
+        return i >= 0 && i < root.front.length && x < root.row-x + i * root.pitch + root.cover-w ? i : -1;
+    }
+    public function focus-issue(n: int) {
+        root.lead = max(0, min(root.last-front, n));
+        root.deck = root.lead;
+    }
+    // Where tile i of a shelf group sits: x on home, y below the group's label.
+    pure function tile-x(i: int) -> length {
+        return Theme.gap + mod(i, root.cols) * (root.tile-w + Theme.gap);
+    }
+    pure function tile-y(i: int) -> length {
+        return root.label-h + floor(i / root.cols) * root.row-h;
+    }
+    // The tile under a point, with y measured from the group's first row.
+    pure function hit-index(x: length, y: length) -> int {
+        return floor(y / root.row-h) * root.cols + max(0, min(root.cols - 1, floor((x - Theme.gap / 2) / (root.tile-w + Theme.gap))));
+    }
+    pure function comic-at(x: length, y: length) -> int {
+        return root.hit-index(x, y - root.comics-y - root.label-h);
+    }
+    pure function book-at(x: length, y: length) -> int {
+        return root.hit-index(x, y - root.books-y - root.label-h);
+    }
+    // What a point on home is: 0 nothing, 1 the front cover, 2 More, 3 a comic, 4 a book.
+    pure function hit-kind(x: length, y: length) -> int {
+        if (y < root.cover-h) {
+            return y >= 0px && home-touch.pressed-cover >= 0 && home-touch.pressed-cover < root.front.length ? 1 : 0;
+        }
+        if (y < root.cover-h + 52px + Theme.gain-m + Theme.gain-s) {
+            return x > root.facts-x + root.facts-w - 84px && x < root.facts-x + root.facts-w + Theme.pad ? 2 : 0;
+        }
+        if (y >= root.comics-y + root.label-h && y < root.books-y) {
+            return root.comic-at(x, y) < root.comics.length ? 3 : 0;
+        }
+        if (y >= root.books-y + root.label-h) {
+            return root.book-at(x, y) < root.books.length ? 4 : 0;
+        }
+        return 0;
+    }
+    public function open-front() {
+        if (root.mode == HomeMode.shelf && root.front.length > 0) {
+            root.open-card(root.front[root.lead], root.row-x + root.lead * root.pitch, -root.scroll, root.cover-w, root.cover-h);
+        }
+    }
+    public function open-comic(i: int) {
+        if (i < root.comics.length) {
+            root.open-card(root.comics[i], root.tile-x(i), root.comics-y + root.tile-y(i) - root.scroll, root.tile-w, root.tile-h);
+        }
+    }
+    public function show-end() {
+        root.scroll = root.max-scroll;
+    }
+    public function open-book(i: int) {
+        if (i < root.books.length) {
+            root.open-card(root.books[i], root.tile-x(i), root.books-y + root.tile-y(i) - root.scroll, root.tile-w, root.tile-h);
+        }
+    }
+    function tap(kind: int, x: length, y: length) {
+        if (kind == 1 && home-touch.pressed-cover == root.lead) {
+            root.open-front();
+        } else if (kind == 1) {
+            root.focus-issue(home-touch.pressed-cover);
+        } else if (kind == 2) {
+            root.ask(0, root.near);
+        } else if (kind == 3) {
+            root.open-comic(root.comic-at(x, y));
+        } else if (kind == 4) {
+            root.open-book(root.book-at(x, y));
+        }
+    }
+    function hold-at(kind: int, x: length, y: length) {
+        if (kind == 1) {
+            root.ask(0, home-touch.pressed-cover);
+        } else if (kind == 3) {
+            root.ask(1, root.comic-at(x, y));
+        } else if (kind == 4) {
+            root.ask(2, root.book-at(x, y));
+        }
+    }
+    // The scroll position while a finger drags past either end.
+    pure function stretch(raw: length) -> length {
+        return raw < 0px ? raw * root.resist : raw > root.max-scroll ? root.max-scroll + (raw - root.max-scroll) * root.resist : raw;
+    }
+    hold := Timer {
+        interval: 450ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.held = true;
+            root.hold-at(root.hit-kind(home-touch.pressed-x, home-touch.pressed-y + home-touch.from-scroll), home-touch.pressed-x, home-touch.pressed-y + home-touch.from-scroll);
+        }
+    }
+    sampler := Timer {
+        interval: 40ms;
+        running: root.dragging;
+        triggered => {
+            root.prev-y = root.last-y;
+            root.last-y = home-touch.mouse-y;
+        }
+    }
+    stopwatch := Timer {
+        interval: 260ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.brisk = false;
+        }
+    }
+
+    // Home: the item in front, then the shelf, as one tall sheet that moves
+    // under the window. It only draws; `home-touch` below owns every touch.
+    if root.mode == HomeMode.shelf: HomeFace {
+        x: 0px;
+        y: -root.scroll;
+        width: root.width;
+        height: max(root.height, root.home-h);
+        front: root.front;
+        comics: root.comics;
+        books: root.books;
+        deck: root.deck;
+        near: root.near;
+        still: root.reduce || root.dragging;
+        cover-h: root.cover-h;
+        cover-w: root.cover-w;
+        row-x: root.row-x;
+        pitch: root.pitch;
+        info-x: root.facts-x;
+        info-w: root.facts-w;
+        facts-h: root.facts-h;
+        comics-y: root.comics-y;
+        books-y: root.books-y;
+        label-h: root.label-h;
+        tile-w: root.tile-w;
+        tile-h: root.tile-h;
+        tile-x(i) => { return root.tile-x(i); }
+        tile-y(i) => { return root.tile-y(i); }
+    }
+
+    // One area owns every touch on home, and answers at once: a sideways
+    // drag on the front cover changes item, an up or down drag scrolls and
+    // throws, a tap opens, a hold asks for options.
+    home-touch := TouchArea {
+        property <int> axis;
+        // The row may still be settling when the finger lands.
+        property <int> pressed-cover: -1;
+        property <length> turn: min(root.pitch / 6, 64px);
+        property <length> from-scroll;
+        property <float> dx: (self.mouse-x - self.pressed-x) / 1px;
+        property <float> dy: (self.mouse-y - self.pressed-y) / 1px;
+        enabled: root.mode == HomeMode.shelf && !root.covered;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) {
+                self.axis = 0;
+                self.pressed-cover = self.mouse-y + root.scroll >= 0px && self.mouse-y + root.scroll < root.cover-h ? root.cover-at(self.mouse-x) : -1;
+                root.dragging = true;
+                root.scroll = root.scroll;
+                self.from-scroll = root.scroll;
+                root.prev-y = self.mouse-y;
+                root.last-y = self.mouse-y;
+                root.held = false;
+                hold.running = false;
+                hold.running = true;
+                root.brisk = true;
+                stopwatch.running = false;
+                stopwatch.running = true;
+            } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                root.dragging = false;
+                root.give = 0px;
+                hold.running = false;
+                if (self.axis == 1) {
+                    if (self.dx * 1px < -self.turn || (self.dx < -18 && root.brisk)) {
+                        root.focus-issue(root.lead + 1);
+                    } else if (self.dx * 1px > self.turn || (self.dx > 18 && root.brisk)) {
+                        root.focus-issue(root.lead - 1);
+                    } else {
+                        root.deck = root.lead;
+                    }
+                } else if (self.axis == 2) {
+                    root.scroll-ms = abs((self.mouse-y - root.prev-y) / 1px) > 3 ? 700ms : Theme.settle;
+                    root.scroll = max(0px, min(root.max-scroll, root.scroll - (self.mouse-y - root.prev-y) * 7.5));
+                } else if (self.axis == 0 && e.kind == PointerEventKind.up && !root.held) {
+                    root.tap(root.hit-kind(self.mouse-x, self.mouse-y + root.scroll), self.mouse-x, self.mouse-y + root.scroll);
+                }
+                self.axis = 0;
+            }
+        }
+        moved => {
+            if (self.axis == 0 && abs(self.dx) > 10 && abs(self.dx) >= abs(self.dy)) {
+                self.axis = self.pressed-y + self.from-scroll < root.cover-h ? 1 : 3;
+                hold.running = false;
+            } else if (self.axis == 0 && abs(self.dy) > 10) {
+                self.axis = 2;
+                hold.running = false;
+            }
+            if (self.axis == 1) {
+                root.deck = root.band(root.lead - self.dx / (root.pitch / 1px), root.last-front);
+                // What the row could not follow, shown at `resist`.
+                root.give = root.resist * (-self.dx * 1px - (root.shift(root.deck) - root.shift(root.lead)));
+            }
+            if (self.axis == 2) {
+                root.scroll = root.stretch(self.from-scroll - self.dy * 1px);
+            }
+        }
+    }
+}

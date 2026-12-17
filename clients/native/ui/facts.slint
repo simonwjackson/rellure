@@ -1,0 +1,54 @@
+// The facts of the item in front: what it is and how far in, with the word
+// that calls up its options. The share read is the bar on the cover. It
+// only draws. Its box is the words' own edges: home places it under the
+// cover in front.
+import { Theme } from "theme.slint";
+
+export component FrontFacts inherits Rectangle {
+    in property <string> title;
+    in property <string> issue;
+    // How far in, as words.
+    in property <string> place;
+
+    Text {
+        x: 0px;
+        y: 14px + Theme.gain-m;
+        width: root.width - 80px;
+        text: root.title;
+        color: Theme.paper;
+        font-size: Theme.heading;
+        font-weight: 700;
+        overflow: elide;
+    }
+    Text {
+        x: 0px;
+        y: 48px + Theme.gain-m + Theme.gain-s;
+        width: root.width - 124px;
+        text: root.issue;
+        color: Theme.quiet;
+        font-size: Theme.small;
+        overflow: elide;
+    }
+    Text {
+        x: root.width - 116px;
+        y: 46px + Theme.gain-m + Theme.gain-s;
+        width: 116px;
+        height: 22px;
+        text: root.place;
+        color: Theme.quiet;
+        font-size: Theme.small;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+    Text {
+        x: root.width - 70px;
+        y: 6px + Theme.gain-m;
+        width: 70px;
+        height: 44px;
+        text: "More";
+        color: Theme.paper;
+        font-weight: 500;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+}

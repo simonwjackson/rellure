@@ -1,0 +1,334 @@
+// The two sheets of the book reader: how the text looks, and the list of
+// chapters. Each rises from the bottom edge; tap
+// outside it or pull it down to dismiss.
+import { Theme } from "theme.slint";
+
+// A sheet that rises from the bottom edge over a scrim. With `reduce` it
+// comes and goes at once. Slint fixes the animation of a bound property
+// when the sheet is made, so a duration cannot follow reduced motion: the
+// value that travels and the value at once are two properties.
+export component SheetBase inherits Rectangle {
+    in property <bool> shown;
+    in property <length> rise;
+    in property <duration> move: 300ms;
+    in property <bool> reduce;
+    out property <length> panel-w: panel.width;
+    // What the gaps above a sheet's title gain (the edge to the handle,
+    // the handle to the title). Everything below the title moves with it.
+    out property <length> head-gain: Theme.gain-s + Theme.gain-m;
+    callback dismiss();
+    // How far a finger has pulled the sheet down. A list on the sheet sets
+    // these when a pull starts at its top.
+    in-out property <length> pull;
+    in-out property <bool> dragging;
+
+    Rectangle {
+        property <float> veil: root.shown ? 0.5 : 0;
+        background: Theme.black;
+        opacity: root.reduce ? (root.shown ? 0.5 : 0) : self.veil;
+        animate veil { duration: root.move; easing: ease-out; }
+        TouchArea {
+            enabled: root.shown;
+            clicked => { root.dismiss(); }
+        }
+    }
+    panel := Rectangle {
+        property <length> rest: root.shown ? root.height - root.rise + root.pull : root.height;
+        x: (root.width - self.width) / 2;
+        y: root.reduce ? (root.shown ? root.height - root.rise + root.pull : root.height) : self.rest;
+        width: min(root.width, 560px);
+        height: root.rise + 40px;
+        border-radius: 22px;
+        background: #1f1d1a;
+        animate rest { duration: root.dragging ? 0ms : root.move; easing: cubic-bezier(0.2, 0, 0, 1); }
+        TouchArea {
+            property <length> start-y;
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    self.start-y = self.absolute-position.y + self.mouse-y;
+                    root.dragging = true;
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    root.dragging = false;
+                    if (root.pull > 80px) {
+                        root.dismiss();
+                    }
+                    root.pull = 0px;
+                }
+            }
+            moved => {
+                root.pull = max(0px, self.absolute-position.y + self.mouse-y - self.start-y);
+            }
+        }
+        Rectangle {
+            x: (panel.width - 40px) / 2;
+            y: 10px + Theme.gain-s;
+            width: 40px;
+            height: 4px;
+            border-radius: 2px;
+            background: Theme.line;
+        }
+        @children
+    }
+}
+
+export component Choice inherits Rectangle {
+    in property <string> label;
+    in property <bool> chosen;
+    in property <length> label-size: Theme.body;
+    callback picked();
+    height: Theme.target;
+    border-radius: 10px;
+    border-width: 2px;
+    border-color: root.chosen ? Theme.paper : transparent;
+    background: #2e2b27;
+    Text {
+        text: root.label;
+        color: Theme.paper;
+        font-size: root.label-size;
+        font-weight: 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea {
+        clicked => { root.picked(); }
+    }
+}
+
+// How the text looks: its size, and the colour of the page.
+export component TextSheet inherits SheetBase {
+    in property <int> step;
+    in property <int> last-step: 3;
+    in property <bool> paper;
+    // A sentence for settings that could not be saved. Empty hides it.
+    in property <string> note;
+    callback resize(int);
+    callback set-paper(bool);
+    // Each row's position: today's, plus the gains of the gaps above it.
+    property <length> size-y: 92px + root.head-gain + Theme.gain-l;
+    property <length> page-y: 172px + root.head-gain + Theme.gain-l + 2 * Theme.gain-m;
+    rise: (root.note == "" ? 252px : 300px + Theme.gain-m) + root.head-gain + 2 * Theme.gain-l + 2 * Theme.gain-m;
+
+    Text {
+        x: Theme.pad;
+        y: 30px + root.head-gain;
+        text: "Text";
+        color: Theme.paper;
+        font-size: Theme.heading;
+        font-weight: 700;
+    }
+    Text {
+        x: Theme.pad;
+        y: root.size-y;
+        height: Theme.target;
+        text: "Size";
+        color: Theme.paper;
+        vertical-alignment: center;
+    }
+    Choice {
+        x: root.panel-w - Theme.pad - 220px;
+        y: root.size-y;
+        width: 64px;
+        label: "A";
+        label-size: Theme.small;
+        picked => { root.resize(max(0, root.step - 1)); }
+    }
+    // Dots: where the size sits among its steps.
+    for n in root.last-step + 1: Rectangle {
+        x: root.panel-w - Theme.pad - 142px + n * 18px;
+        y: root.size-y + 20px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: n <= root.step ? Theme.paper : Theme.line;
+    }
+    Choice {
+        x: root.panel-w - Theme.pad - 64px;
+        y: root.size-y;
+        width: 64px;
+        label: "A";
+        label-size: Theme.heading;
+        picked => { root.resize(min(root.last-step, root.step + 1)); }
+    }
+    Rectangle {
+        x: Theme.pad;
+        y: root.page-y - 16px - Theme.gain-m;
+        width: root.panel-w - 2 * Theme.pad;
+        height: 1px;
+        background: Theme.line;
+    }
+    Text {
+        x: Theme.pad;
+        y: root.page-y;
+        height: Theme.target;
+        text: "Page";
+        color: Theme.paper;
+        vertical-alignment: center;
+    }
+    Choice {
+        x: root.panel-w - Theme.pad - 220px;
+        y: root.page-y;
+        width: 104px;
+        label: "Dark";
+        chosen: !root.paper;
+        picked => { root.set-paper(false); }
+    }
+    Choice {
+        x: root.panel-w - Theme.pad - 104px;
+        y: root.page-y;
+        width: 104px;
+        label: "Paper";
+        chosen: root.paper;
+        picked => { root.set-paper(true); }
+    }
+    // The same quiet sentence as on an item's options sheet.
+    if root.note != "": Text {
+        x: Theme.pad;
+        y: root.page-y + 70px + Theme.gain-m;
+        width: root.panel-w - 2 * Theme.pad;
+        height: 40px;
+        text: root.note;
+        color: Theme.quiet;
+        font-size: Theme.small;
+        wrap: word-wrap;
+        vertical-alignment: center;
+    }
+}
+
+// The chapters. The one being read is marked; a tap goes to its first page.
+// When the book has more chapters than the window holds, the list scrolls:
+// it shows whole rows and half of one more, so it reads as going on. One
+// area owns its touches: a tap goes, a drag scrolls and throws, and a pull
+// down from the top of the list moves the sheet.
+export component ContentsSheet inherits SheetBase {
+    in property <[string]> titles;
+    in property <int> current;
+    callback go(int);
+    property <length> row-h: 56px + 2 * Theme.gain-m;
+    property <length> head: 84px + root.head-gain + Theme.gain-m;
+    property <length> room: root.height - 80px - self.head - 12px - Theme.gain-s;
+    property <length> all: self.titles.length * self.row-h;
+    property <length> list-h: self.all <= self.room ? self.all : (floor(self.room / self.row-h) - 0.5) * self.row-h;
+    property <length> max-scroll: max(0px, self.all - self.list-h);
+    property <length> scroll;
+    property <bool> held;
+    property <duration> scroll-ms: Theme.settle;
+    property <length> prev-y;
+    property <length> last-y;
+    animate scroll { duration: root.held || !root.shown ? 0ms : root.scroll-ms; easing: ease-out-quint; }
+    rise: self.head + 12px + Theme.gain-s + self.list-h;
+
+    // Call before showing: the chapter being read starts in view.
+    public function place() {
+        root.scroll = max(0px, min(root.max-scroll, root.current * root.row-h - (root.list-h - root.row-h) / 2));
+    }
+    // A window that changes shape under the open sheet keeps it in view.
+    changed list-h => {
+        if (root.shown && !root.held) {
+            root.place();
+        }
+    }
+    pure function stretch(raw: length) -> length {
+        return raw < 0px ? raw * 0.3 : raw > root.max-scroll ? root.max-scroll + (raw - root.max-scroll) * 0.3 : raw;
+    }
+    sampler := Timer {
+        interval: 40ms;
+        running: root.held;
+        triggered => {
+            root.prev-y = root.last-y;
+            root.last-y = touch.mouse-y;
+        }
+    }
+
+    Text {
+        x: Theme.pad;
+        y: 30px + root.head-gain;
+        text: "Contents";
+        color: Theme.paper;
+        font-size: Theme.heading;
+        font-weight: 700;
+    }
+    Rectangle {
+        x: 0px;
+        y: root.head;
+        width: root.panel-w;
+        height: root.list-h;
+        clip: true;
+        for title[i] in root.titles: Rectangle {
+            x: 0px;
+            y: i * root.row-h - root.scroll;
+            width: root.panel-w;
+            height: root.row-h;
+            visible: self.y > -root.row-h && self.y < root.list-h;
+            Rectangle {
+                x: Theme.pad;
+                y: 0px;
+                width: root.panel-w - 2 * Theme.pad;
+                height: 1px;
+                background: Theme.line;
+            }
+            Text {
+                x: Theme.pad;
+                width: root.panel-w - 2 * Theme.pad - 110px;
+                text: title;
+                color: i == root.current ? Theme.accent : Theme.paper;
+                font-weight: i == root.current ? 700 : 400;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+            if i == root.current: Text {
+                x: root.panel-w - Theme.pad - 110px;
+                width: 110px;
+                text: "Reading";
+                color: Theme.quiet;
+                font-size: Theme.small;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
+        touch := TouchArea {
+            // 0 undecided, 1 scrolling the list, 2 pulling the sheet.
+            property <int> axis;
+            property <length> from;
+            property <length> start-y;
+            property <float> dy: (self.absolute-position.y + self.mouse-y - self.start-y) / 1px;
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    self.axis = 0;
+                    root.held = true;
+                    root.scroll = root.scroll;
+                    self.from = root.scroll;
+                    self.start-y = self.absolute-position.y + self.mouse-y;
+                    root.prev-y = self.mouse-y;
+                    root.last-y = self.mouse-y;
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    root.held = false;
+                    if (self.axis == 1) {
+                        root.scroll-ms = abs((self.mouse-y - root.prev-y) / 1px) > 3 ? 700ms : Theme.settle;
+                        root.scroll = max(0px, min(root.max-scroll, root.scroll - (self.mouse-y - root.prev-y) * 7.5));
+                    } else if (self.axis == 2) {
+                        root.dragging = false;
+                        if (root.pull > 80px) {
+                            root.dismiss();
+                        }
+                        root.pull = 0px;
+                    } else if (self.axis == 0 && e.kind == PointerEventKind.up) {
+                        root.go(max(0, min(root.titles.length - 1, floor((self.mouse-y + root.scroll) / root.row-h))));
+                    }
+                    self.axis = 0;
+                }
+            }
+            moved => {
+                if (self.axis == 0 && abs(self.dy) > 10) {
+                    self.axis = self.dy > 0 && self.from <= 0px ? 2 : 1;
+                    root.dragging = self.axis == 2;
+                }
+                if (self.axis == 1) {
+                    root.scroll = root.stretch(self.from - self.dy * 1px);
+                }
+                if (self.axis == 2) {
+                    root.pull = max(0px, self.dy * 1px);
+                }
+            }
+        }
+    }
+}

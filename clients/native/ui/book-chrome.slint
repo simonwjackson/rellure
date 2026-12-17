@@ -1,0 +1,195 @@
+// The reading controls over a book page: the way out,
+// Contents and Text at the top; Listen, the chapter, the page and a
+// scrubber across the chapter at the bottom. It takes touches only on its
+// controls.
+import { Theme } from "theme.slint";
+import { Listening } from "listen.slint";
+
+export component BookChrome inherits Rectangle {
+    in property <bool> shown;
+    in property <bool> live;
+    in property <string> chapter;
+    in property <int> at;
+    in property <int> count;
+    in property <duration> answer: 200ms;
+    callback close();
+    callback contents();
+    callback text();
+    callback pick(int);
+
+    Rectangle {
+        x: 0px;
+        y: root.shown ? 0px : -16px;
+        width: root.width;
+        height: 112px + 2 * Theme.gain-m;
+        opacity: root.shown ? 1 : 0;
+        background: @linear-gradient(180deg, #000000f0 0%, #00000000 100%);
+        animate opacity, y { duration: root.answer; easing: ease-out-quint; }
+        Text {
+            x: Theme.pad;
+            y: 20px + Theme.gain-m;
+            height: Theme.target;
+            text: "Close";
+            color: Theme.paper;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+        TouchArea {
+            x: 0px;
+            y: 12px + Theme.gain-m;
+            width: 110px;
+            height: 64px;
+            enabled: root.shown && root.live;
+            clicked => { root.close(); }
+        }
+        Text {
+            x: root.width - Theme.pad - 60px - 28px - 90px;
+            y: 20px + Theme.gain-m;
+            width: 90px;
+            height: Theme.target;
+            text: "Contents";
+            color: Theme.paper;
+            font-weight: 500;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        TouchArea {
+            x: root.width - Theme.pad - 60px - 14px - 118px;
+            y: 12px + Theme.gain-m;
+            width: 118px;
+            height: 64px;
+            enabled: root.shown && root.live;
+            clicked => { root.contents(); }
+        }
+        Text {
+            x: root.width - Theme.pad - 60px;
+            y: 20px + Theme.gain-m;
+            width: 60px;
+            height: Theme.target;
+            text: "Text";
+            color: Theme.paper;
+            font-weight: 500;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        TouchArea {
+            x: root.width - Theme.pad - 60px - 14px;
+            y: 12px + Theme.gain-m;
+            width: 94px;
+            height: 64px;
+            enabled: root.shown && root.live;
+            clicked => { root.text(); }
+        }
+    }
+
+    // Bottom. With room, Listen and its line take their own row above the
+    // chapter's. In a short window they share the chapter's row and the
+    // line stands in for the chapter's name, which Contents still lists.
+    property <bool> compact: root.height < 600px;
+    // With room, today's rows plus the gains of the gaps (see Theme); a
+    // compact window is short enough that it gains nothing anyway.
+    property <length> bar: root.compact ? 140px : 196px + Theme.gain-l + Theme.gain-s + 2 * Theme.gain-m;
+    property <length> listen-y: root.compact ? 40px - 10px : 52px + Theme.gain-l;
+    property <length> chapter-y: root.compact ? 40px : 104px + Theme.gain-l + Theme.gain-s;
+    property <length> foot-gain: root.compact ? 0px : Theme.gain-m;
+    Rectangle {
+        x: 0px;
+        y: root.height - root.bar + (root.shown ? 0px : 16px);
+        width: root.width;
+        height: root.bar;
+        opacity: root.shown ? 1 : 0;
+        // Dark enough behind Listen's line that page text under it does not
+        // show through; it fades only above that row.
+        background: @linear-gradient(0deg, #000000f4 0%, #000000e0 62%, #00000000 100%);
+        animate opacity, y { duration: root.answer; easing: ease-out-quint; }
+        act := Text {
+            x: Theme.pad;
+            y: root.listen-y;
+            height: Theme.target;
+            text: Listening.action;
+            color: Theme.paper;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+        TouchArea {
+            x: 0px;
+            y: root.listen-y;
+            width: Theme.pad + act.preferred-width + Theme.gap;
+            height: Theme.target;
+            enabled: root.shown && root.live;
+            clicked => { Listening.act(); }
+        }
+        Text {
+            x: act.x + act.preferred-width + 16px;
+            y: root.listen-y;
+            width: root.width - self.x - Theme.pad - (root.compact ? 96px : 0px);
+            height: Theme.target;
+            text: Listening.line;
+            color: Listening.alert ? Theme.paper : Theme.quiet;
+            font-size: root.compact ? Theme.body : Theme.small;
+            wrap: root.compact ? no-wrap : word-wrap;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        if !root.compact: Text {
+            x: Theme.pad;
+            y: root.chapter-y;
+            width: root.width - 2 * Theme.pad - 96px;
+            height: 28px;
+            text: root.chapter;
+            color: Theme.paper;
+            font-weight: 500;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        Text {
+            x: root.width - Theme.pad - 96px;
+            y: root.chapter-y;
+            width: 96px;
+            height: 28px;
+            text: root.at + " of " + root.count;
+            color: Theme.quiet;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        track := Rectangle {
+            x: 28px;
+            y: root.bar - 42px - root.foot-gain;
+            width: root.width - 56px;
+            height: 4px;
+            border-radius: 2px;
+            background: #ffffff40;
+            Rectangle {
+                x: 0px;
+                width: track.width * (root.at - 1) / max(1, root.count - 1);
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.accent;
+            }
+        }
+        Rectangle {
+            x: track.x + track.width * (root.at - 1) / max(1, root.count - 1) - 10px;
+            y: track.y - 8px;
+            width: 20px;
+            height: 20px;
+            border-radius: 10px;
+            background: Theme.paper;
+        }
+        TouchArea {
+            x: 0px;
+            y: root.bar - 68px - root.foot-gain;
+            width: root.width;
+            height: 56px;
+            enabled: root.shown && root.live;
+            function choose() {
+                root.pick(round(max(0, min(1, (self.mouse-x - 28px) / track.width)) * (root.count - 1)) + 1);
+            }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    self.choose();
+                }
+            }
+            moved => { self.choose(); }
+        }
+    }
+}

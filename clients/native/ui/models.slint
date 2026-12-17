@@ -1,0 +1,114 @@
+// What the Rust adapters hand the UI. Nothing here knows where a value came
+// from: the library, its cache, or the network.
+
+// One item of the library, as home shows it on the deck or on the shelf.
+export struct Card {
+    // Which item this is, for the callbacks that act on it.
+    slot: int,
+    // Where it sits on the deck, or -1.
+    front: int,
+    is-book: bool,
+    title: string,
+    // The issue of a comic, or the authors of a book.
+    line: string,
+    // How far in, as words: "Page 3 of 6", "34% read", "Not started".
+    place: string,
+    // The line and the place in one sentence, for the options sheet.
+    detail: string,
+    // The share already read, 0 to 1. 0 hides a bar.
+    share: float,
+    started: bool,
+    kept: bool,
+    // A sentence for the options sheet when the place is not saved. Empty
+    // when there is nothing to say.
+    note: string,
+    // The pages of a comic. 0 for a book.
+    pages: int,
+    has-art: bool,
+    art: image,
+}
+
+// What home shows in place of the library: nothing to read yet, or a server
+// that cannot be reached. `lines` are set apart, one per row.
+export struct Notice {
+    title: string,
+    body: string,
+    lines: [string],
+}
+
+export enum HomeMode { waiting, shelf, notice }
+
+// Whether content the reader asked for has come: not yet, here, or it
+// cannot be fetched now (R22).
+export enum Fetch { waiting, ready, missing }
+
+// One step of panel mode, as shares of the page: the whole page, a panel,
+// or a half-page band.
+export struct Step { x: float, y: float, w: float, h: float, whole: bool }
+
+// One page of the open comic, from its manifest: its height over its
+// width, and its steps in reading order, the whole page first.
+export struct PagePlan {
+    ratio: float,
+    steps: [Step],
+}
+
+// A page the reader holds: which one (from 0), and its picture once it is
+// decoded. The reader holds the page in view and its two neighbours, never
+// more. `words` say why a page is missing.
+export struct Leaf {
+    index: int,
+    state: Fetch,
+    picture: image,
+    words: Notice,
+}
+
+// One styled run of a block with inline emphasis, set by Rust on one line:
+// where a one-line Text of it sits from the top left of the block's text,
+// and its face.
+export struct Run { text: string, x: length, y: length, italic: bool, bold: bool }
+
+// One block of a chapter: its text, its kind (0 paragraph, 1 chapter title,
+// 2 quotation, 3 first paragraph after a title), and the blank lines above
+// and below it. A block with inline emphasis also has its runs, set for the
+// column it is shown in, and the height of its text; a plain block has
+// none and Slint sets its text.
+export struct Block { text: string, kind: int, above: int, below: int, runs: [Run], height: length }
+
+// One chapter of the open book. The reader holds the blocks of the chapter
+// in view and of its two neighbours; the rest are empty. `words` say why a
+// chapter is missing.
+export struct ChapterView {
+    state: Fetch,
+    words: Notice,
+    blocks: [Block],
+}
+
+// One device on the Devices sheet: a member of the group, or a device that
+// waits to join and shows its code as its status. `action` is what the
+// person can do with it: 0 nothing, 1 admit or refuse, 2 remove. `busy` is true while
+// the library is asked to do it.
+export struct DeviceRow {
+    id: string,
+    name: string,
+    status: string,
+    // The code of a device that waits, as the library gave it, and as it
+    // is said: "482 913".
+    code: string,
+    code-said: string,
+    waits: bool,
+    action: int,
+    busy: bool,
+}
+
+// One device that holds an item, for the options sheet.
+export struct HolderLine {
+    name: string,
+    status: string,
+}
+
+// One of two saved places: the device it came from, and how far in.
+export struct PlaceSide {
+    name: string,
+    detail: string,
+}

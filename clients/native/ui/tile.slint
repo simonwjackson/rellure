@@ -1,0 +1,58 @@
+// One cover on the shelf. It only draws: home owns the
+// touches. A book with no cover art shows its title instead.
+import { Theme } from "theme.slint";
+
+// Bar: the share of an item already read, on a cover's bottom edge. The
+// deck's cover lets it grow to a new share; the shelf's jumps.
+export component ShareBar inherits Rectangle {
+    in property <float> share;
+    in property <bool> still: true;
+    height: 4px;
+    background: #000000a0;
+    Rectangle {
+        x: 0px;
+        width: root.width * root.share;
+        height: 4px;
+        background: Theme.accent;
+        animate width { duration: root.still ? 0ms : Theme.settle; easing: ease-out; }
+    }
+}
+
+export component CoverTile inherits Rectangle {
+    in property <image> art;
+    in property <bool> has-art: true;
+    in property <string> title;
+    // Bar: the share of the item already read. 0 hides it.
+    in property <float> share;
+
+    border-radius: Theme.corner;
+    clip: true;
+    background: #26231f;
+
+    if root.has-art: Image {
+        width: root.width;
+        height: root.height;
+        source: root.art;
+        image-fit: cover;
+    }
+    if !root.has-art: Text {
+        x: 10px;
+        y: 10px;
+        width: root.width - 20px;
+        height: root.height - 20px;
+        text: root.title;
+        color: Theme.quiet;
+        font-size: Theme.small;
+        font-weight: 500;
+        wrap: word-wrap;
+        overflow: elide;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.share > 0: ShareBar {
+        x: 0px;
+        y: root.height - 4px;
+        width: root.width;
+        share: root.share;
+    }
+}

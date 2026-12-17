@@ -1,0 +1,7 @@
+[workspace]
+resolver = "2"
+members = ["services/comics", "contracts/comics-rpc", "contracts/mirror-proof", "clients/library", "clients/native", "nodes/reader-node"]
+exclude = [".cache/proseql"]
+
+[profile.release]
+opt-level = 2

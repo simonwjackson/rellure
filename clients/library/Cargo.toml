@@ -1,0 +1,26 @@
+[package]
+name = "reader-library"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tracing = "0.1"
+reader-node = { path = "../../nodes/reader-node" }
+blake3 = "1"
+comics-rpc = { path = "../../contracts/comics-rpc" }
+mirror-proof = { path = "../../contracts/mirror-proof" }
+scraper = "=0.27.0"
+cssparser = "=0.37.0"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+time = { version = "0.3", features = ["parsing", "formatting"] }
+tokio = { version = "1", features = ["rt", "time", "sync", "macros"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }
+axum = "0.7"
+comics-server = { path = "../../services/comics" }
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+tempfile = "3"
+zip = { version = "=8.6.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }

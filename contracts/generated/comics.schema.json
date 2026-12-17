@@ -1,0 +1,3421 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RpcContractSchema",
+  "type": "object",
+  "properties": {
+    "request": {
+      "$ref": "#/$defs/RpcRequest"
+    },
+    "response": {
+      "$ref": "#/$defs/RpcResponse"
+    }
+  },
+  "required": [
+    "request",
+    "response"
+  ],
+  "$defs": {
+    "RpcRequest": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "node.join"
+            },
+            "payload": {
+              "$ref": "#/$defs/NodeJoinRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "book.chapter"
+            },
+            "payload": {
+              "$ref": "#/$defs/ChapterRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "library.snapshot"
+            },
+            "payload": {
+              "$ref": "#/$defs/EmptyRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "book.open"
+            },
+            "payload": {
+              "$ref": "#/$defs/BookIdRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "books.list"
+            },
+            "payload": {
+              "$ref": "#/$defs/EmptyRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "publication.open"
+            },
+            "payload": {
+              "$ref": "#/$defs/PublicationOpenRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "book.position.read"
+            },
+            "payload": {
+              "$ref": "#/$defs/BookPositionReadRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "book.position.write"
+            },
+            "payload": {
+              "$ref": "#/$defs/BookPositionWriteRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "narration.prepare"
+            },
+            "payload": {
+              "$ref": "#/$defs/NarrationPrepareRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "narration.timeline"
+            },
+            "payload": {
+              "$ref": "#/$defs/NarrationTimelineRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "metadata.update"
+            },
+            "payload": {
+              "$ref": "#/$defs/MetadataUpdateRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "position.read"
+            },
+            "payload": {
+              "$ref": "#/$defs/BookIdRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "position.list"
+            },
+            "payload": {
+              "$ref": "#/$defs/EmptyRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "position.write"
+            },
+            "payload": {
+              "$ref": "#/$defs/PositionWriteRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "library.rescan"
+            },
+            "payload": {
+              "$ref": "#/$defs/EmptyRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "system.status"
+            },
+            "payload": {
+              "$ref": "#/$defs/EmptyRequest"
+            }
+          },
+          "required": [
+            "_tag",
+            "payload"
+          ]
+        }
+      ]
+    },
+    "NodeJoinRequest": {
+      "description": "HTTP introduction only. `id` is the public reader-node NodeId's Display form.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "ChapterRequest": {
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        },
+        "generation": {
+          "type": "string"
+        },
+        "resource": {
+          "description": "One entry from the publication manifest's readingOrder.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The derivative version the reader lists, when it lists one. A holder\nanswers only for exactly that version and names it on the answer\n(`ChapterOutcome::Versioned`); a same-size same-mtime replacement\nkeeps the generation. Older holders refuse the field.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "bookId",
+        "generation",
+        "resource"
+      ]
+    },
+    "EmptyRequest": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "BookIdRequest": {
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "bookId"
+      ]
+    },
+    "PublicationOpenRequest": {
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        },
+        "generation": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "bookId",
+        "generation"
+      ]
+    },
+    "BookPositionReadRequest": {
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        },
+        "generation": {
+          "type": "string"
+        },
+        "version": {
+          "description": "The publication version the reader shows: `manifest.version` from\nits `publication.open` reply. A place is found only for a read that\nnames the version served now; a read without it finds none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "bookId",
+        "generation"
+      ]
+    },
+    "BookPositionWriteRequest": {
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        },
+        "generation": {
+          "type": "string"
+        },
+        "resource": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "characterOffset": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "textContext": {
+          "type": "string"
+        },
+        "resourceProgression": {
+          "type": "number",
+          "format": "float"
+        },
+        "chapterLabel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "chapterHref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "wholeBookProgression": {
+          "type": "number",
+          "format": "float"
+        },
+        "baseRevision": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "deviceId": {
+          "type": "string"
+        },
+        "force": {
+          "type": "boolean",
+          "default": false
+        },
+        "version": {
+          "description": "The publication version the reader viewed: `manifest.version` from\nthe `publication.open` reply the locator was made on. Required for a\ncataloged publication; a save without it, or for another version, is\nrefused rather than applied to the current bytes.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "bookId",
+        "generation",
+        "resource",
+        "selector",
+        "characterOffset",
+        "textContext",
+        "resourceProgression",
+        "wholeBookProgression",
+        "deviceId"
+      ]
+    },
+    "NarrationPrepareRequest": {
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        },
+        "generation": {
+          "type": "string"
+        },
+        "resource": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "characterOffset": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "textContext": {
+          "type": "string"
+        },
+        "maxSegments": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "sentencePauseMs": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 0
+        },
+        "voice": {
+          "$ref": "#/$defs/RpcNarrationVoice",
+          "default": "af_bella"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "bookId",
+        "generation",
+        "resource",
+        "selector",
+        "characterOffset",
+        "textContext",
+        "maxSegments"
+      ]
+    },
+    "RpcNarrationVoice": {
+      "type": "string",
+      "enum": [
+        "af_bella",
+        "af_heart"
+      ]
+    },
+    "NarrationTimelineRequest": {
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        },
+        "generation": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "bookId",
+        "generation"
+      ]
+    },
+    "MetadataUpdateRequest": {
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        },
+        "series": {
+          "type": "string"
+        },
+        "issue": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "bookId",
+        "series"
+      ]
+    },
+    "PositionWriteRequest": {
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "baseRevision": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "deviceId": {
+          "type": "string"
+        },
+        "force": {
+          "type": "boolean",
+          "default": false
+        },
+        "version": {
+          "description": "The page version the reader viewed: `version` from the `book.open`\nreply the page was read in. Required for a cataloged comic; a save\nwithout it, or for another version, is refused rather than applied\nto the current bytes.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "bookId",
+        "page",
+        "deviceId"
+      ]
+    },
+    "RpcResponse": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "node.join"
+            },
+            "outcome": {
+              "$ref": "#/$defs/NodeJoinOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "book.chapter"
+            },
+            "outcome": {
+              "$ref": "#/$defs/ChapterOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "library.snapshot"
+            },
+            "outcome": {
+              "$ref": "#/$defs/LibrarySnapshotOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "book.open"
+            },
+            "outcome": {
+              "$ref": "#/$defs/BookOpenOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "books.list"
+            },
+            "outcome": {
+              "$ref": "#/$defs/BooksListOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "publication.open"
+            },
+            "outcome": {
+              "$ref": "#/$defs/PublicationOpenOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "book.position.read"
+            },
+            "outcome": {
+              "$ref": "#/$defs/BookPositionReadOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "book.position.write"
+            },
+            "outcome": {
+              "$ref": "#/$defs/BookPositionWriteOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "narration.prepare"
+            },
+            "outcome": {
+              "$ref": "#/$defs/NarrationPrepareOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "narration.timeline"
+            },
+            "outcome": {
+              "$ref": "#/$defs/NarrationTimelineOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "metadata.update"
+            },
+            "outcome": {
+              "$ref": "#/$defs/MetadataUpdateOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "position.read"
+            },
+            "outcome": {
+              "$ref": "#/$defs/PositionReadOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "position.list"
+            },
+            "outcome": {
+              "$ref": "#/$defs/PositionListOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "position.write"
+            },
+            "outcome": {
+              "$ref": "#/$defs/PositionWriteOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "library.rescan"
+            },
+            "outcome": {
+              "$ref": "#/$defs/RescanOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "_tag": {
+              "type": "string",
+              "const": "system.status"
+            },
+            "outcome": {
+              "$ref": "#/$defs/SystemStatusOutcome"
+            }
+          },
+          "required": [
+            "_tag",
+            "outcome"
+          ]
+        }
+      ]
+    },
+    "NodeJoinOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "pending"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcNodeIdentity"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        }
+      ]
+    },
+    "RpcNodeIdentity": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "ChapterOutcome": {
+      "oneOf": [
+        {
+          "description": "The answer to a request that names no version.",
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "ready"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RpcBlock"
+              }
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "description": "The answer to a request that names a version: that version's blocks.",
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "versioned"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcVersionedChapter"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "notFound"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "notAvailable"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        }
+      ]
+    },
+    "RpcBlock": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/RpcBlockKind"
+        },
+        "blankLinesBefore": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "blankLinesAfter": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "text",
+        "kind",
+        "blankLinesBefore",
+        "blankLinesAfter"
+      ]
+    },
+    "RpcBlockKind": {
+      "type": "string",
+      "enum": [
+        "paragraph",
+        "firstParagraph",
+        "title",
+        "quotation"
+      ]
+    },
+    "RpcVersionedChapter": {
+      "description": "One chapter's blocks and the derivative version they were read from.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RpcBlock"
+          }
+        }
+      },
+      "required": [
+        "version",
+        "blocks"
+      ]
+    },
+    "LibrarySnapshotOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "ready"
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RpcLibraryEntry"
+              }
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "scanning"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        }
+      ]
+    },
+    "RpcLibraryEntry": {
+      "type": "object",
+      "properties": {
+        "book": {
+          "$ref": "#/$defs/RpcBook"
+        },
+        "position": {
+          "description": "The place shown for `version`: present only when the stored place\nis bound to the content of that page version.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RpcPosition"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "version": {
+          "description": "The page version (`book.open`'s `version`) of the committed pages\nin the catalog snapshot this entry was read from. Absent when the\npages have no content-derived version, or from older servers; then\nno `position` is listed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "book",
+        "ready"
+      ]
+    },
+    "RpcBook": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "series": {
+          "type": "string"
+        },
+        "issue": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "format": {
+          "$ref": "#/$defs/RpcFormat"
+        },
+        "sourceName": {
+          "type": "string"
+        },
+        "pages": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "cover": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "coverAspect": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "float"
+        },
+        "ingestError": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "series",
+        "format",
+        "sourceName",
+        "pages"
+      ]
+    },
+    "RpcFormat": {
+      "type": "string",
+      "enum": [
+        "cbz",
+        "cbr",
+        "pdf"
+      ]
+    },
+    "RpcPosition": {
+      "description": "Comic progress at `Key::Progress(bookId)` is the bare UTF-8 JSON of this\ntype. Decode this first, then `RpcBookPosition`. Between nodes, ignore\n`revision` (devices write 0); the server replaces stale or zero\n`pipelineVersion`. `deviceId` is the writing node ID string; `Record::author`\nidentifies the writer. `updatedAt` is RFC 3339 UTC for display, never order.",
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "revision": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "pipelineVersion": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "deviceId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bookId",
+        "page",
+        "revision",
+        "pipelineVersion",
+        "deviceId",
+        "updatedAt"
+      ]
+    },
+    "RpcFailure": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ]
+    },
+    "BookOpenOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "ready"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcOpenBook"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "notReady"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "notFound"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        }
+      ]
+    },
+    "RpcOpenBook": {
+      "type": "object",
+      "properties": {
+        "book": {
+          "$ref": "#/$defs/RpcBook"
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RpcPage"
+          }
+        },
+        "version": {
+          "description": "The derivative version these pages were made in (their folder, from\nthe digest of the source bytes). Send it back with `position.write`.\nAbsent from older servers and from readers that relay a kept copy.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "book",
+        "pages"
+      ]
+    },
+    "RpcPage": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "sourcePage": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "src": {
+          "type": "string"
+        },
+        "width": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "height": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "aspect": {
+          "type": "number",
+          "format": "float"
+        },
+        "panels": {
+          "$ref": "#/$defs/RpcPanels",
+          "default": {
+            "status": "notAnalysed"
+          }
+        }
+      },
+      "required": [
+        "page",
+        "sourcePage",
+        "src",
+        "width",
+        "height",
+        "aspect"
+      ]
+    },
+    "RpcPanels": {
+      "oneOf": [
+        {
+          "description": "In reading order.",
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "trusted"
+            },
+            "boxes": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RpcPanelBox"
+              }
+            }
+          },
+          "required": [
+            "status",
+            "boxes"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "notTrusted"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "notAnalysed"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        }
+      ]
+    },
+    "RpcPanelBox": {
+      "description": "Fractions of page width and height from the top left.",
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "format": "float",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "format": "float",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "w": {
+          "type": "number",
+          "format": "float",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "h": {
+          "type": "number",
+          "format": "float",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    "BooksListOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "ready"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcBooks"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "scanning"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        }
+      ]
+    },
+    "RpcBooks": {
+      "type": "object",
+      "properties": {
+        "publications": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RpcBookPublication"
+          }
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RpcBookFailure"
+          }
+        }
+      },
+      "required": [
+        "publications",
+        "failures"
+      ]
+    },
+    "RpcBookPublication": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "language": {
+          "type": "string"
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "sourceName": {
+          "type": "string"
+        },
+        "sourceSignature": {
+          "type": "string"
+        },
+        "generation": {
+          "description": "The place authority: reading places name it.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The derivative version: publication URLs and cache identity. From\nthe digest of the source bytes. Absent from older servers: use\n`generation`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cover": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "authors",
+        "language",
+        "sourceName",
+        "sourceSignature",
+        "generation"
+      ]
+    },
+    "RpcBookFailure": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "sourceName": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "resource": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "sourceName",
+        "category",
+        "reason",
+        "detail"
+      ]
+    },
+    "PublicationOpenOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "ready"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcOpenPublication"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "staleGeneration"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcStalePublicationGeneration"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "absent"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unsupported"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcBookFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "scanning"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        }
+      ]
+    },
+    "RpcOpenPublication": {
+      "type": "object",
+      "properties": {
+        "publication": {
+          "$ref": "#/$defs/RpcBookPublication"
+        },
+        "manifest": {
+          "$ref": "#/$defs/RpcPublicationManifest"
+        },
+        "baseRevision": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "publication",
+        "manifest",
+        "baseRevision"
+      ]
+    },
+    "RpcPublicationManifest": {
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        },
+        "generation": {
+          "description": "The place authority, as in `RpcBookPublication`.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The derivative version, as in `RpcBookPublication`. Absent from\nolder servers: use `generation`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "language": {
+          "type": "string"
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "coverHref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "readingOrder": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tableOfContents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RpcPublicationTocEntry"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RpcPublicationResource"
+          }
+        }
+      },
+      "required": [
+        "bookId",
+        "generation",
+        "title",
+        "authors",
+        "language",
+        "readingOrder",
+        "tableOfContents",
+        "resources"
+      ]
+    },
+    "RpcPublicationTocEntry": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RpcPublicationTocEntry"
+          }
+        }
+      },
+      "required": [
+        "label",
+        "children"
+      ]
+    },
+    "RpcPublicationResource": {
+      "type": "object",
+      "properties": {
+        "href": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "mediaType": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "digest": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/RpcPublicationResourceKind"
+        },
+        "textWeight": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "width": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "height": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "href",
+        "url",
+        "mediaType",
+        "bytes",
+        "digest",
+        "kind"
+      ]
+    },
+    "RpcPublicationResourceKind": {
+      "type": "string",
+      "enum": [
+        "prose-document",
+        "raster-image",
+        "stylesheet"
+      ]
+    },
+    "RpcStalePublicationGeneration": {
+      "type": "object",
+      "properties": {
+        "currentGeneration": {
+          "type": "string"
+        },
+        "baseRevision": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "currentGeneration",
+        "baseRevision"
+      ]
+    },
+    "BookPositionReadOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "found"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFoundBookPosition"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "description": "No place proven for the generation and version read. A stored place\non other or unknown bytes stays stored and is not described here:\n`baseRevision` is then 0.",
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "missing"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcMissingBookPosition"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "sourceChanged"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcSourceChangedBookPosition"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "absent"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unsupported"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcBookFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "scanning"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        }
+      ]
+    },
+    "RpcFoundBookPosition": {
+      "description": "A found book place and its evidence: `version` is the publication\nversion the read named, served now, whose content the stored place is\nbound to. A reader restores the place only when `version` is the one it\nshows. The other fields are as in `RpcBookPosition`.",
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        },
+        "locator": {
+          "$ref": "#/$defs/RpcBookPositionLocator"
+        },
+        "revision": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "deviceId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bookId",
+        "locator",
+        "revision",
+        "deviceId",
+        "updatedAt",
+        "version"
+      ]
+    },
+    "RpcBookPositionLocator": {
+      "type": "object",
+      "properties": {
+        "generation": {
+          "type": "string"
+        },
+        "resource": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "characterOffset": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "textContext": {
+          "type": "string"
+        },
+        "resourceProgression": {
+          "type": "number",
+          "format": "float"
+        },
+        "chapterLabel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "chapterHref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "wholeBookProgression": {
+          "type": "number",
+          "format": "float"
+        }
+      },
+      "required": [
+        "generation",
+        "resource",
+        "selector",
+        "characterOffset",
+        "textContext",
+        "resourceProgression",
+        "wholeBookProgression"
+      ]
+    },
+    "RpcMissingBookPosition": {
+      "type": "object",
+      "properties": {
+        "baseRevision": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "baseRevision"
+      ]
+    },
+    "RpcSourceChangedBookPosition": {
+      "type": "object",
+      "properties": {
+        "previousGeneration": {
+          "type": "string"
+        },
+        "currentGeneration": {
+          "type": "string"
+        },
+        "baseRevision": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "previousGeneration",
+        "currentGeneration",
+        "baseRevision"
+      ]
+    },
+    "BookPositionWriteOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "accepted"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcAcceptedBookPosition"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "conflict"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcBookPositionConflict"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "staleGeneration"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcStalePublicationGeneration"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "invalid"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "absent"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unsupported"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcBookFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "scanning"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        }
+      ]
+    },
+    "RpcAcceptedBookPosition": {
+      "description": "The `book.position.write` accepted reply: the fields of `RpcBookPosition`,\nflat, plus `committed`. Reply only: never stored or replicated.",
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        },
+        "locator": {
+          "$ref": "#/$defs/RpcBookPositionLocator"
+        },
+        "revision": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "deviceId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        },
+        "committed": {
+          "description": "True when this write stored the place; false when the server\naccepted it as the place it already holds (a stale save with the\nsame locator) and stored nothing. Absent from older servers.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "bookId",
+        "locator",
+        "revision",
+        "deviceId",
+        "updatedAt"
+      ]
+    },
+    "RpcBookPositionConflict": {
+      "type": "object",
+      "properties": {
+        "theirs": {
+          "$ref": "#/$defs/RpcBookPosition"
+        },
+        "yours": {
+          "$ref": "#/$defs/RpcBookPositionLocator"
+        }
+      },
+      "required": [
+        "theirs",
+        "yours"
+      ]
+    },
+    "RpcBookPosition": {
+      "description": "Book progress at `Key::Progress(bookId)` is the bare UTF-8 JSON of this\ntype. Try `RpcPosition` first. Between nodes, ignore `revision` (devices\nwrite 0). `deviceId` is the writing node ID string; `Record::author`\nidentifies the writer. `updatedAt` is RFC 3339 UTC for display, never order.",
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        },
+        "locator": {
+          "$ref": "#/$defs/RpcBookPositionLocator"
+        },
+        "revision": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "deviceId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bookId",
+        "locator",
+        "revision",
+        "deviceId",
+        "updatedAt"
+      ]
+    },
+    "NarrationPrepareOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "ready"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcNarrationBatch"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "staleGeneration"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcStalePublicationGeneration"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unsupportedLanguage"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "disabled"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "invalid"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "scanning"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        }
+      ]
+    },
+    "RpcNarrationBatch": {
+      "type": "object",
+      "properties": {
+        "engine": {
+          "$ref": "#/$defs/RpcNarrationEngine"
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RpcNarrationSegment"
+          }
+        },
+        "window": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RpcNarrationWindow"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stream": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RpcNarrationStream"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "engine",
+        "segments"
+      ]
+    },
+    "RpcNarrationEngine": {
+      "type": "object",
+      "properties": {
+        "modelRevision": {
+          "type": "string"
+        },
+        "modelDigest": {
+          "type": "string"
+        },
+        "voice": {
+          "type": "string"
+        },
+        "voiceDigest": {
+          "type": "string"
+        },
+        "languageCode": {
+          "type": "string"
+        },
+        "sampleRate": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "format": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "modelRevision",
+        "modelDigest",
+        "voice",
+        "voiceDigest",
+        "languageCode",
+        "sampleRate",
+        "format"
+      ]
+    },
+    "RpcNarrationSegment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "ordinal": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "resource": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "startOffset": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "endOffset": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/RpcNarrationSegmentState"
+        }
+      },
+      "required": [
+        "id",
+        "ordinal",
+        "resource",
+        "selector",
+        "startOffset",
+        "endOffset",
+        "text",
+        "state"
+      ]
+    },
+    "RpcNarrationSegmentState": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string",
+              "const": "ready"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcNarrationReady"
+            }
+          },
+          "required": [
+            "state",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string",
+              "const": "queued"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcNarrationRetry"
+            }
+          },
+          "required": [
+            "state",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string",
+              "const": "deferred"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcNarrationRetry"
+            }
+          },
+          "required": [
+            "state",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string",
+              "const": "failed"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcNarrationFailed"
+            }
+          },
+          "required": [
+            "state",
+            "value"
+          ]
+        }
+      ]
+    },
+    "RpcNarrationReady": {
+      "type": "object",
+      "properties": {
+        "audioUrl": {
+          "type": "string"
+        },
+        "mediaType": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "digest": {
+          "type": "string"
+        },
+        "durationMs": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "sampleRate": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "audioUrl",
+        "mediaType",
+        "bytes",
+        "digest",
+        "durationMs",
+        "sampleRate"
+      ]
+    },
+    "RpcNarrationRetry": {
+      "type": "object",
+      "properties": {
+        "retryAfterMs": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "retryAfterMs"
+      ]
+    },
+    "RpcNarrationFailed": {
+      "type": "object",
+      "properties": {
+        "failure": {
+          "$ref": "#/$defs/RpcFailure"
+        },
+        "retryAfterMs": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "failure",
+        "retryAfterMs"
+      ]
+    },
+    "RpcNarrationWindow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "audioUrl": {
+          "type": "string"
+        },
+        "mediaType": {
+          "type": "string"
+        },
+        "bytes": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "digest": {
+          "type": "string"
+        },
+        "durationMs": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "sampleRate": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "startsMs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        },
+        "durationsMs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "id",
+        "audioUrl",
+        "mediaType",
+        "bytes",
+        "digest",
+        "durationMs",
+        "sampleRate",
+        "startsMs",
+        "durationsMs"
+      ]
+    },
+    "RpcNarrationStream": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "audioUrl": {
+          "type": "string"
+        },
+        "mediaType": {
+          "type": "string"
+        },
+        "startOrdinal": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "audioUrl",
+        "mediaType",
+        "startOrdinal"
+      ]
+    },
+    "NarrationTimelineOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "ready"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcNarrationTimeline"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "staleGeneration"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcStalePublicationGeneration"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unsupportedLanguage"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "disabled"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "scanning"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        }
+      ]
+    },
+    "RpcNarrationTimeline": {
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        },
+        "generation": {
+          "description": "The place authority the request named.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The derivative version the timeline was read from. A reader that\nlists a version accepts only a timeline naming it; a same-size\nsame-mtime replacement keeps the generation. Absent from older\nservers.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "extractionVersion": {
+          "type": "string"
+        },
+        "normalizationVersion": {
+          "type": "string"
+        },
+        "indexDigest": {
+          "type": "string"
+        },
+        "estimatedDurationMs": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RpcNarrationTimelineSegment"
+          }
+        }
+      },
+      "required": [
+        "bookId",
+        "generation",
+        "extractionVersion",
+        "normalizationVersion",
+        "indexDigest",
+        "estimatedDurationMs",
+        "segments"
+      ]
+    },
+    "RpcNarrationTimelineSegment": {
+      "type": "object",
+      "properties": {
+        "ordinal": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "resource": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "startOffset": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "endOffset": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "estimatedStartMs": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "estimatedDurationMs": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "ordinal",
+        "resource",
+        "selector",
+        "startOffset",
+        "endOffset",
+        "estimatedStartMs",
+        "estimatedDurationMs"
+      ]
+    },
+    "MetadataUpdateOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "updated"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcMetadata"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "invalid"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "notFound"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "scanning"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        }
+      ]
+    },
+    "RpcMetadata": {
+      "type": "object",
+      "properties": {
+        "series": {
+          "type": "string"
+        },
+        "issue": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "series"
+      ]
+    },
+    "PositionReadOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "found"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcPosition"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "missing"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "scanning"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        }
+      ]
+    },
+    "PositionListOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "ready"
+            },
+            "value": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/RpcPosition"
+              }
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "scanning"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        }
+      ]
+    },
+    "PositionWriteOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "accepted"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcAcceptedPosition"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "conflict"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcPositionConflict"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "scanning"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        }
+      ]
+    },
+    "RpcAcceptedPosition": {
+      "description": "The `position.write` accepted reply: the fields of `RpcPosition`, flat,\nplus `committed`. Reply only: never stored or replicated.",
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "revision": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "pipelineVersion": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "deviceId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        },
+        "committed": {
+          "description": "True when this write stored the place; false when it stored\nnothing. Absent from older servers.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "bookId",
+        "page",
+        "revision",
+        "pipelineVersion",
+        "deviceId",
+        "updatedAt"
+      ]
+    },
+    "RpcPositionConflict": {
+      "type": "object",
+      "properties": {
+        "theirs": {
+          "$ref": "#/$defs/RpcPosition"
+        },
+        "yours": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "theirs",
+        "yours"
+      ]
+    },
+    "RescanOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "queued"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        }
+      ]
+    },
+    "SystemStatusOutcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "ready"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcSystemStatus"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "const": "unavailable"
+            },
+            "value": {
+              "$ref": "#/$defs/RpcFailure"
+            }
+          },
+          "required": [
+            "status",
+            "value"
+          ]
+        }
+      ]
+    },
+    "RpcSystemStatus": {
+      "type": "object",
+      "properties": {
+        "contractId": {
+          "type": "string"
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "mutationsEnabled": {
+          "type": "boolean"
+        },
+        "books": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "libraryLocations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      },
+      "required": [
+        "contractId",
+        "ready",
+        "mutationsEnabled",
+        "books"
+      ]
+    }
+  }
+}
