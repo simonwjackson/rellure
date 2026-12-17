@@ -34,6 +34,9 @@ let
   } ''
     set -euo pipefail
     install -Dm755 ${reader}/bin/.reader-native-wrapped "$out/bin/rellure-bin"
+    # Overwrite the string first: removing DT_RUNPATH alone leaves the
+    # old Nix store paths in the ELF string table.
+    patchelf --set-rpath "" "$out/bin/rellure-bin"
     patchelf --remove-rpath --set-interpreter ${platform.loader} "$out/bin/rellure-bin"
     test -z "$(patchelf --print-rpath "$out/bin/rellure-bin")"
     test "$(patchelf --print-interpreter "$out/bin/rellure-bin")" = ${platform.loader}
