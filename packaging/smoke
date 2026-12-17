@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Run only on an ephemeral Ubuntu runner, inside dbus-run-session.
+set -euo pipefail
+export XDG_RUNTIME_DIR
+XDG_RUNTIME_DIR=$(mktemp -d)
+export WAYLAND_DISPLAY=wayland-0 LIBGL_ALWAYS_SOFTWARE=1 READER_TRACE=1
+id=io.github.simonwjackson.Rellure
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//25.08
+flatpak install --user -y --noninteractive --bundle dist/*.flatpak
+flatpak info --user --show-permissions "$id"
+weston --backend=headless-backend.so --socket="$WAYLAND_DISPLAY" --idle-time=0 --no-config &
+weston_pid=$!
+trap 'kill "$weston_pid"' EXIT
+for _ in {1..100}; do
+    if [[ -S $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY ]]; then break; fi
+    sleep 0.1
+done
+test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
+launch() {
+    local log="$1" status=0
+    shift
+    timeout -k 5s 12s "$@" --fixture /tmp home@empty >"$log" 2>&1 || status=$?
+    cat "$log"
+    # The fixture has no files or network. A live Slint event loop emits
+    # the empty-library notice, then stays open until timeout ends it.
+    test "$status" = 124
+    grep -q '^trace home notice ' "$log"
+}
+chmod +x dist/*.AppImage
+launch appimage.log dist/*.AppImage --appimage-extract-and-run
+launch flatpak.log flatpak run --user --env=READER_TRACE=1 --env=LIBGL_ALWAYS_SOFTWARE=1 "$id"

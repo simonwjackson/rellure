@@ -24,10 +24,23 @@
 
 ## Get it
 
-Rellure reads CBZ, CBR, PDF and DRM-free EPUB files on Linux with Wayland. You need Git and [Nix](https://nixos.org/download/) with flakes enabled.
+Rellure reads CBZ, CBR, PDF and DRM-free EPUB files on Linux with Wayland. The reader connects to a separate library server.
+
+### Linux packages
+
+Look for your architecture (`uname -m`) in [Releases](https://github.com/simonwjackson/rellure/releases). Version 0.1.0 shipped as source only. For a release with packages, download one file and check its hash against `SHA256SUMS`.
+
+- **AppImage:** Make the file executable with `chmod +x Rellure-*.AppImage`, then open it. Use a distribution with glibc 2.39 or newer, Wayland, xkbcommon and OpenGL. Add `--appimage-extract-and-run` if FUSE is unavailable.
+- **Flatpak:** With Flathub configured, run `flatpak install --user ./Rellure-*.flatpak`, then `flatpak run io.github.simonwjackson.Rellure`. Flatpak keeps its own data, so pair it separately.
+
+Neither package includes the server. For narration samples, use the Nix reader or install mpv at `/usr/bin/mpv` for the AppImage. The Flatpak doesn't include a player.
+
+### From source
+
+You need Git and [Nix](https://nixos.org/download/) with flakes enabled.
 
 ```sh
-git clone --branch v0.1.0 https://github.com/simonwjackson/rellure.git
+git clone https://github.com/simonwjackson/rellure.git
 cd rellure
 mkdir -p ~/Comics ~/Books
 nix run .#comics-server -- --root ~/Comics --epub-root ~/Books
@@ -44,6 +57,8 @@ The reader shows a six-digit code. In a third terminal in the same folder, repla
 ```sh
 nix run .#comics-server -- admit 482913
 ```
+
+To build either package yourself, run `nix build .#appimage` or `nix build .#flatpak`. The file appears under `result/`. Both use the same `reader-native` build. [Linux packages](.github/workflows/linux.yml) tests them on x86-64 and ARM64. Publishing a GitHub release whose tag matches the reader version (`v` followed by the version) attaches both formats and their checksums after the tests pass.
 
 ## Read on another device
 

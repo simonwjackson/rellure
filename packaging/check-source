@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Run on the GitHub runner before building, testing and uploading.
+set -euo pipefail
+test "$(git rev-parse HEAD)" = "${EXPECTED_SOURCE_SHA:?}"
+git diff --quiet HEAD --
+version=$(python3 -c 'import tomllib; print(tomllib.load(open("clients/native/Cargo.toml", "rb"))["package"]["version"])')
+if [[ ${GITHUB_EVENT_NAME:-} == release ]]; then
+    test "${RELEASE_TAG:?}" = "v$version"
+    test "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" = "$EXPECTED_SOURCE_SHA"
+fi
+if (($#)); then
+    dir=$1
+    shift
+    if (($# == 0)); then set -- "$(uname -m)"; fi
+    files=("$dir"/*)
+    test "${#files[@]}" -eq $((2 * $#))
+    for arch in "$@"; do
+        for ext in AppImage flatpak; do
+            file="$dir/Rellure-$version-$arch.$ext"
+            test -s "$file" && test -f "$file" && test ! -L "$file" || exit 1
+        done
+    done
+fi
