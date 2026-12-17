@@ -64,16 +64,16 @@ in
     ln -s usr/share/icons/hicolor/256x256/apps/${id}.png AppDir/${id}.png
     ln -s ${id}.png AppDir/.DirIcon
     file="$out/${name}.AppImage"
-    cp ${runtime} "$file"
+    mksquashfs AppDir root.squashfs -noappend -all-root -no-xattrs -comp zstd \
+      -processors "$NIX_BUILD_CORES"
+    cat ${runtime} root.squashfs > "$file"
     chmod 755 "$file"
-    mksquashfs AppDir "$file" -offset "$(stat -c %s ${runtime})" \
-      -noappend -all-root -no-xattrs -comp zstd -processors "$NIX_BUILD_CORES"
     "$file" --appimage-extract
     cmp squashfs-root/usr/bin/rellure-bin ${payload}/bin/rellure-bin
   '';
 
   flatpak = pkgs.runCommand "${name}-flatpak" {
-    nativeBuildInputs = [ pkgs.flatpak ];
+    nativeBuildInputs = [ pkgs.flatpak pkgs.ostree ];
   } ''
     set -euo pipefail
     export HOME="$TMPDIR/home" XDG_RUNTIME_DIR="$TMPDIR/runtime"
@@ -86,6 +86,8 @@ in
     flatpak build-export --disable-sandbox repo build stable
     flatpak build-bundle --arch=${arch} --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
       repo "$out/${name}.flatpak" ${id} stable
+    ostree init --repo=check-repo --mode=archive-z2
     flatpak build-import-bundle check-repo "$out/${name}.flatpak"
+    ostree --repo=check-repo cat app/${id}/${arch}/stable /files/bin/rellure-bin | cmp - ${payload}/bin/rellure-bin
   '';
 }
