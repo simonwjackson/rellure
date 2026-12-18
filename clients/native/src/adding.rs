@@ -49,7 +49,10 @@ impl Inbox {
         }
     }
     fn take(&self) -> Vec<Vec<PathBuf>> {
-        self.0.lock().map(|mut inbox| std::mem::take(&mut *inbox)).unwrap_or_default()
+        self.0
+            .lock()
+            .map(|mut inbox| std::mem::take(&mut *inbox))
+            .unwrap_or_default()
     }
 }
 
@@ -82,7 +85,12 @@ pub struct Adding {
 }
 
 impl Adding {
-    pub fn new(reader: &Reader, library: Arc<dyn Library>, pump: Rc<Pump>, shelf: Rc<Shelf>) -> Rc<Self> {
+    pub fn new(
+        reader: &Reader,
+        library: Arc<dyn Library>,
+        pump: Rc<Pump>,
+        shelf: Rc<Shelf>,
+    ) -> Rc<Self> {
         let adding = Rc::new_cyclic(|me: &Weak<Self>| Self {
             reader: reader.as_weak(),
             library,
@@ -96,15 +104,25 @@ impl Adding {
             me: me.clone(),
         });
         let me = adding.me.clone();
-        reader.on_add_files(move || me.upgrade().into_iter().for_each(|a| a.choose(chooser::Pick::Files)));
+        reader.on_add_files(move || {
+            me.upgrade()
+                .into_iter()
+                .for_each(|a| a.choose(chooser::Pick::Files))
+        });
         let me = adding.me.clone();
-        reader.on_add_folder(move || me.upgrade().into_iter().for_each(|a| a.choose(chooser::Pick::Folder)));
+        reader.on_add_folder(move || {
+            me.upgrade()
+                .into_iter()
+                .for_each(|a| a.choose(chooser::Pick::Folder))
+        });
         let me = adding.me.clone();
         reader.on_stop_adding(move || me.upgrade().into_iter().for_each(|a| a.stop()));
         let me = adding.me.clone();
         reader.on_close_adding(move || me.upgrade().into_iter().for_each(|a| a.hide()));
         let me = adding.me.clone();
-        adding.pump.add(move || me.upgrade().is_some_and(|a| a.poll()));
+        adding
+            .pump
+            .add(move || me.upgrade().is_some_and(|a| a.poll()));
         adding
     }
 
@@ -252,19 +270,26 @@ impl Adding {
             return;
         }
         let me = self.me.clone();
-        self.reloads.start(TimerMode::Repeated, RELOAD_EVERY, move || {
-            let Some(adding) = me.upgrade() else { return };
-            let recent = adding.inner.borrow().kept_at.is_some_and(|at| at.elapsed() < RELOAD_FOR);
-            match recent {
-                true => adding.shelf.reload(),
-                false => adding.reloads.stop(),
-            }
-        });
+        self.reloads
+            .start(TimerMode::Repeated, RELOAD_EVERY, move || {
+                let Some(adding) = me.upgrade() else { return };
+                let recent = adding
+                    .inner
+                    .borrow()
+                    .kept_at
+                    .is_some_and(|at| at.elapsed() < RELOAD_FOR);
+                match recent {
+                    true => adding.shelf.reload(),
+                    false => adding.reloads.stop(),
+                }
+            });
     }
 
     /// Hand the panel the batch as it is now.
     fn show(&self) {
-        let Some(reader) = self.reader.upgrade() else { return };
+        let Some(reader) = self.reader.upgrade() else {
+            return;
+        };
         let inner = self.inner.borrow();
         let batch = &inner.batch;
         let skips: Vec<Skipped> = batch
@@ -287,9 +312,10 @@ impl Adding {
         // A batch that went well leaves on its own.
         if done && batch.skipped.is_empty() && batch.total > 0 {
             let me = self.me.clone();
-            self.close.start(TimerMode::SingleShot, DONE_STAYS, move || {
-                me.upgrade().into_iter().for_each(|a| a.hide());
-            });
+            self.close
+                .start(TimerMode::SingleShot, DONE_STAYS, move || {
+                    me.upgrade().into_iter().for_each(|a| a.hide());
+                });
         }
     }
 }

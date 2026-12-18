@@ -135,7 +135,10 @@ async fn exchange(
 /// A member adds one file. Only a library that takes changes keeps it.
 async fn upload(stream: &mut Stream, header: &[u8], state: &AppState) -> Result<()> {
     use comics_rpc::upload::{UploadOutcome, UploadRequest, UploadSkip, MAX_UPLOAD_HEADER};
-    ensure!(header.len() <= MAX_UPLOAD_HEADER as usize, "oversized upload header");
+    ensure!(
+        header.len() <= MAX_UPLOAD_HEADER as usize,
+        "oversized upload header"
+    );
     let request: UploadRequest = serde_json::from_slice(header)?;
     let outcome = match state.mutations_enabled {
         true => {

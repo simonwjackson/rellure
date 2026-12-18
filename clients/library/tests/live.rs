@@ -297,7 +297,10 @@ async fn a_paired_reader_adds_files_to_its_library() {
     assert_eq!(ready(l.add(&comic)).await, Added::Skipped(Skip::Duplicate));
     let notes = dir.path().join("notes.cbz");
     fs::write(&notes, "not a comic").unwrap();
-    assert_eq!(ready(l.add(&notes)).await, Added::Skipped(Skip::Unsupported));
+    assert_eq!(
+        ready(l.add(&notes)).await,
+        Added::Skipped(Skip::Unsupported)
+    );
     let missing = dir.path().join("gone.cbz");
     assert_eq!(answer(l.add(&missing)).await, Err(Failure::Unavailable));
 }

@@ -38,11 +38,15 @@ pub fn attach(reader: &Reader, deliver: impl Fn(Vec<PathBuf>) + 'static) {
     let weak = reader.as_weak();
     let started = std::time::Instant::now();
     let timer = slint::Timer::default();
-    timer.start(slint::TimerMode::Repeated, Duration::from_millis(100), move || {
-        if found(&weak) || started.elapsed() > WINDOW_PATIENCE {
-            WAITING.with(|waiting| waiting.borrow().iter().for_each(slint::Timer::stop));
-        }
-    });
+    timer.start(
+        slint::TimerMode::Repeated,
+        Duration::from_millis(100),
+        move || {
+            if found(&weak) || started.elapsed() > WINDOW_PATIENCE {
+                WAITING.with(|waiting| waiting.borrow().iter().for_each(slint::Timer::stop));
+            }
+        },
+    );
     WAITING.with(|waiting| *waiting.borrow_mut() = Some(timer));
 }
 
@@ -54,10 +58,14 @@ thread_local! {
 /// True once the window is shown: then drops are taken on Wayland, and
 /// left to winit elsewhere.
 fn found(weak: &slint::Weak<Reader>) -> bool {
-    let Some(reader) = weak.upgrade() else { return true };
+    let Some(reader) = weak.upgrade() else {
+        return true;
+    };
     let handle = reader.window().window_handle();
     // Unavailable until the window is shown.
-    let Ok(display) = handle.display_handle() else { return false };
+    let Ok(display) = handle.display_handle() else {
+        return false;
+    };
     match display.as_raw() {
         RawDisplayHandle::Wayland(wayland) => {
             listen(wayland.display.as_ptr() as usize, reader.as_weak());
@@ -70,11 +78,13 @@ fn found(weak: &slint::Weak<Reader>) -> bool {
 
 /// Start the listening thread on the window's Wayland connection.
 fn listen(display: usize, reader: slint::Weak<Reader>) {
-    let spawned = std::thread::Builder::new().name("drop".into()).spawn(move || {
-        if let Err(error) = run(display, reader) {
-            tracing::warn!(%error, "files cannot be dropped on this window");
-        }
-    });
+    let spawned = std::thread::Builder::new()
+        .name("drop".into())
+        .spawn(move || {
+            if let Err(error) = run(display, reader) {
+                tracing::warn!(%error, "files cannot be dropped on this window");
+            }
+        });
     if let Err(error) = spawned {
         tracing::warn!(%error, "files cannot be dropped on this window");
     }
@@ -83,7 +93,8 @@ fn listen(display: usize, reader: slint::Weak<Reader>) {
 fn run(display: usize, reader: slint::Weak<Reader>) -> Result<(), Box<dyn std::error::Error>> {
     // SAFETY: the display is the window's live connection; libwayland lets
     // several event queues share it, each read and dispatched on its own.
-    let backend = unsafe { wayland_client::backend::Backend::from_foreign_display(display as *mut _) };
+    let backend =
+        unsafe { wayland_client::backend::Backend::from_foreign_display(display as *mut _) };
     let connection = Connection::from_backend(backend);
     let (globals, mut queue) = registry_queue_init::<Drops>(&connection)?;
     let handle = queue.handle();
@@ -112,7 +123,9 @@ struct Drops {
 
 impl Drops {
     fn dropping(&self, on: bool) {
-        let _ = self.reader.upgrade_in_event_loop(move |reader| reader.set_dropping(on));
+        let _ = self
+            .reader
+            .upgrade_in_event_loop(move |reader| reader.set_dropping(on));
     }
 
     fn forget(&mut self, offer: &WlDataOffer) {
@@ -128,7 +141,8 @@ impl Drops {
             return Err(std::io::Error::last_os_error());
         }
         // SAFETY: both descriptors are new and owned only here.
-        let (read, write) = unsafe { (OwnedFd::from_raw_fd(ends[0]), OwnedFd::from_raw_fd(ends[1])) };
+        let (read, write) =
+            unsafe { (OwnedFd::from_raw_fd(ends[0]), OwnedFd::from_raw_fd(ends[1])) };
         offer.receive(URI_LIST.into(), write.as_fd());
         self.connection.flush().map_err(std::io::Error::other)?;
         drop(write);
@@ -160,7 +174,11 @@ impl Dispatch<WlDataDevice, ()> for Drops {
     ) {
         match event {
             wl_data_device::Event::DataOffer { id } => drops.offers.push((id, Vec::new())),
-            wl_data_device::Event::Enter { serial, id: Some(offer), .. } => {
+            wl_data_device::Event::Enter {
+                serial,
+                id: Some(offer),
+                ..
+            } => {
                 let files = drops
                     .offers
                     .iter()

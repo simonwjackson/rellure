@@ -5,10 +5,7 @@ use comics_rpc::upload::{UploadOutcome, UploadRequest, UploadSkip, MAX_UPLOAD};
 
 impl Device {
     pub(super) async fn add(&self, path: &Path) -> Result<Added> {
-        let size = tokio::fs::metadata(path)
-            .await
-            .map_err(unavailable)?
-            .len();
+        let size = tokio::fs::metadata(path).await.map_err(unavailable)?.len();
         if size > MAX_UPLOAD {
             return Ok(Added::Skipped(Skip::TooLarge));
         }

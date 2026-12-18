@@ -91,7 +91,9 @@ fn store(server: &str) -> PathBuf {
     if let Some(folder) = std::env::var_os("READER_STORE") {
         return PathBuf::from(folder);
     }
-    local_library::data().join("reader/library").join(store_key(server))
+    local_library::data()
+        .join("reader/library")
+        .join(store_key(server))
 }
 
 /// The live library: the server `READER_SERVER` names, else the library

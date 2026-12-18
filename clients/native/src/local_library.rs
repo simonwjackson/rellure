@@ -36,7 +36,11 @@ impl LocalLibrary {
         }
         let server = server()?;
         let folder = data().join("rellure/library");
-        let (comics, books, cache) = (folder.join("comics"), folder.join("books"), folder.join("server"));
+        let (comics, books, cache) = (
+            folder.join("comics"),
+            folder.join("books"),
+            folder.join("server"),
+        );
         for dir in [&comics, &books, &cache] {
             if let Err(error) = std::fs::create_dir_all(dir) {
                 tracing::error!(%error, dir = %dir.display(), "cannot make the local library's folders");
@@ -127,13 +131,18 @@ fn admit_until_joined(library: &dyn Library, socket: &Path) {
             }
         };
         match answer {
-            State::Ready(Devices { join: JoinState::Joined, .. }) => return,
+            State::Ready(Devices {
+                join: JoinState::Joined,
+                ..
+            }) => return,
             State::Ready(Devices {
                 join: JoinState::Waiting { code },
                 ..
             }) if code != admitted => match admit(socket, &code) {
                 Ok(()) => admitted = code,
-                Err(error) => tracing::debug!(%error, "the local library cannot admit this reader yet"),
+                Err(error) => {
+                    tracing::debug!(%error, "the local library cannot admit this reader yet")
+                }
             },
             _ => {}
         }
@@ -151,7 +160,8 @@ fn admit(socket: &Path, code: &str) -> std::io::Result<()> {
     stream.shutdown(std::net::Shutdown::Write)?;
     let mut reply = String::new();
     stream.read_to_string(&mut reply)?;
-    let reply: Result<String, String> = serde_json::from_str(&reply).map_err(std::io::Error::other)?;
+    let reply: Result<String, String> =
+        serde_json::from_str(&reply).map_err(std::io::Error::other)?;
     reply.map(|_| ()).map_err(std::io::Error::other)
 }
 
@@ -167,7 +177,10 @@ fn server() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("READER_LIBRARY") {
         return Some(PathBuf::from(path));
     }
-    let beside = std::env::current_exe().ok()?.parent()?.join("comics-server");
+    let beside = std::env::current_exe()
+        .ok()?
+        .parent()?
+        .join("comics-server");
     beside.is_file().then_some(beside)
 }
 

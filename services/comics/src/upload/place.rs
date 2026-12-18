@@ -34,7 +34,10 @@ pub fn stem(asked: &str) -> String {
 /// Only files of the same size are read. Blocking.
 pub fn duplicate(roots: &[PathBuf], size: u64, digest: &blake3::Hash) -> io::Result<bool> {
     for root in roots {
-        for entry in walkdir::WalkDir::new(root).into_iter().filter_map(Result::ok) {
+        for entry in walkdir::WalkDir::new(root)
+            .into_iter()
+            .filter_map(Result::ok)
+        {
             let hidden = entry.file_name().to_string_lossy().starts_with('.');
             if hidden || !entry.file_type().is_file() {
                 continue;

@@ -56,7 +56,8 @@ impl Uploads {
             return skipped(UploadSkip::Unsupported);
         }
         let footprint = Footprint::file(request.size);
-        let Some(promise) = space::promise(&staging, footprint, &self.reserve).map_err(io::Error::other)?
+        let Some(promise) =
+            space::promise(&staging, footprint, &self.reserve).map_err(io::Error::other)?
         else {
             return skipped(UploadSkip::NoSpace);
         };
@@ -80,7 +81,13 @@ impl Uploads {
     }
 
     /// Judge a complete part file and keep it, or let it be deleted.
-    fn settle(&self, part: NamedTempFile, asked: &str, size: u64, digest: &blake3::Hash) -> UploadOutcome {
+    fn settle(
+        &self,
+        part: NamedTempFile,
+        asked: &str,
+        size: u64,
+        digest: &blake3::Hash,
+    ) -> UploadOutcome {
         let kind = match classify(part.path()) {
             Ok(kind) => kind,
             Err(reason) => return UploadOutcome::Skipped { reason },
@@ -154,7 +161,9 @@ async fn receive_body<R: AsyncRead + Unpin>(
     let mut buffer = vec![0; CHUNK];
     let mut left = size;
     while left > 0 {
-        let want = buffer.len().min(usize::try_from(left).unwrap_or(usize::MAX));
+        let want = buffer
+            .len()
+            .min(usize::try_from(left).unwrap_or(usize::MAX));
         let read = tokio::time::timeout(IDLE, body.read(&mut buffer[..want]))
             .await
             .map_err(|_| io::Error::from(io::ErrorKind::TimedOut))??;

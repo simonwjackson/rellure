@@ -86,8 +86,14 @@ fn skipped(reason: UploadSkip) -> UploadOutcome {
 async fn a_comic_lands_in_the_comics_root_under_its_own_name() {
     let library = library();
     let bytes = cbz("001.jpg");
-    assert_eq!(send(&library, "Kelp Street 7.cbz", &bytes).await, added("Kelp Street 7.cbz"));
-    assert_eq!(std::fs::read(library.comics.join("Kelp Street 7.cbz")).unwrap(), bytes);
+    assert_eq!(
+        send(&library, "Kelp Street 7.cbz", &bytes).await,
+        added("Kelp Street 7.cbz")
+    );
+    assert_eq!(
+        std::fs::read(library.comics.join("Kelp Street 7.cbz")).unwrap(),
+        bytes
+    );
     assert!(files(&library.books).is_empty());
 }
 
@@ -95,7 +101,10 @@ async fn a_comic_lands_in_the_comics_root_under_its_own_name() {
 async fn a_book_lands_in_the_epub_root() {
     let library = library();
     let bytes = epub(SyntheticEpub::epub3("Harbour Lights", "Ines Marlow", 2024));
-    assert_eq!(send(&library, "Harbour Lights.epub", &bytes).await, added("Harbour Lights.epub"));
+    assert_eq!(
+        send(&library, "Harbour Lights.epub", &bytes).await,
+        added("Harbour Lights.epub")
+    );
     assert_eq!(files(&library.books), ["Harbour Lights.epub"]);
     assert!(files(&library.comics).is_empty());
 }
@@ -104,7 +113,10 @@ async fn a_book_lands_in_the_epub_root() {
 async fn the_contents_choose_the_extension_not_the_name() {
     let library = library();
     let bytes = cbz("cover.png");
-    assert_eq!(send(&library, "Moth & Lantern.zip", &bytes).await, added("Moth & Lantern.cbz"));
+    assert_eq!(
+        send(&library, "Moth & Lantern.zip", &bytes).await,
+        added("Moth & Lantern.cbz")
+    );
 }
 
 #[tokio::test]
@@ -121,16 +133,28 @@ async fn a_renamed_document_is_unsupported() {
 async fn the_same_bytes_twice_are_a_duplicate_whatever_the_name() {
     let library = library();
     let bytes = cbz("001.jpg");
-    assert_eq!(send(&library, "Issue.cbz", &bytes).await, added("Issue.cbz"));
-    assert_eq!(send(&library, "Copy.cbz", &bytes).await, skipped(UploadSkip::Duplicate));
+    assert_eq!(
+        send(&library, "Issue.cbz", &bytes).await,
+        added("Issue.cbz")
+    );
+    assert_eq!(
+        send(&library, "Copy.cbz", &bytes).await,
+        skipped(UploadSkip::Duplicate)
+    );
     assert_eq!(files(&library.comics), ["Issue.cbz"]);
 }
 
 #[tokio::test]
 async fn a_different_file_with_a_taken_name_gets_a_new_name() {
     let library = library();
-    assert_eq!(send(&library, "Issue.cbz", &cbz("001.jpg")).await, added("Issue.cbz"));
-    assert_eq!(send(&library, "Issue.cbz", &cbz("002.jpg")).await, added("Issue (2).cbz"));
+    assert_eq!(
+        send(&library, "Issue.cbz", &cbz("001.jpg")).await,
+        added("Issue.cbz")
+    );
+    assert_eq!(
+        send(&library, "Issue.cbz", &cbz("002.jpg")).await,
+        added("Issue (2).cbz")
+    );
 }
 
 #[tokio::test]
@@ -147,7 +171,10 @@ async fn a_broken_archive_is_damaged() {
     let library = library();
     let mut bytes = cbz("001.jpg");
     bytes.truncate(bytes.len() - 30);
-    assert_eq!(send(&library, "Broken.cbz", &bytes).await, skipped(UploadSkip::Damaged));
+    assert_eq!(
+        send(&library, "Broken.cbz", &bytes).await,
+        skipped(UploadSkip::Damaged)
+    );
 }
 
 #[tokio::test]
@@ -169,7 +196,10 @@ async fn a_full_disk_keeps_the_reserve() {
         bytes: 1 << 20,
         space: DiskSpace::Quota((1 << 20) + 4096),
     });
-    assert_eq!(send(&library, "Issue.cbz", &bytes).await, skipped(UploadSkip::NoSpace));
+    assert_eq!(
+        send(&library, "Issue.cbz", &bytes).await,
+        skipped(UploadSkip::NoSpace)
+    );
     assert!(files(&library.comics).is_empty());
 }
 
@@ -182,7 +212,10 @@ async fn an_interrupted_upload_leaves_nothing_behind() {
         size: bytes.len() as u64 + 10,
     };
     let result = library.uploads.receive(&request, bytes.as_slice()).await;
-    assert_eq!(result.unwrap_err().kind(), std::io::ErrorKind::UnexpectedEof);
+    assert_eq!(
+        result.unwrap_err().kind(),
+        std::io::ErrorKind::UnexpectedEof
+    );
     assert!(files(&library.comics).is_empty());
 }
 

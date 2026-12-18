@@ -22,8 +22,12 @@ pub struct UploadRequest {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum UploadOutcome {
     /// Stored under this file name. The library lists it after its next scan.
-    Added { name: String },
-    Skipped { reason: UploadSkip },
+    Added {
+        name: String,
+    },
+    Skipped {
+        reason: UploadSkip,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]

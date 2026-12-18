@@ -66,7 +66,9 @@ pub(super) async fn upload(
     s.send.shutdown().await?;
     timeout(VERDICT, async {
         let n = s.recv.read_u32().await?;
-        Ok(serde_json::from_slice(&read(&mut s, n.into(), REQUEST).await?)?)
+        Ok(serde_json::from_slice(
+            &read(&mut s, n.into(), REQUEST).await?,
+        )?)
     })
     .await?
 }

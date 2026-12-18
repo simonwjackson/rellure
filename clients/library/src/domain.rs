@@ -313,7 +313,9 @@ pub struct Preferences {
 pub enum Added {
     /// The library keeps it under this file name and lists it after its
     /// next scan; reissue the catalog.
-    Kept { name: String },
+    Kept {
+        name: String,
+    },
     Skipped(Skip),
 }
 /// Why a library did not keep a file.
