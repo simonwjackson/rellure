@@ -65,10 +65,15 @@ pub fn persist(
     stem: &str,
     extension: &str,
 ) -> io::Result<String> {
-    part.as_file().sync_all()?;
     if part.path().parent() != Some(folder) {
         part = moved(part, folder)?;
     }
+    // A part file is private while it is written; a kept file is read like
+    // any other file in the library.
+    use std::os::unix::fs::PermissionsExt;
+    part.as_file()
+        .set_permissions(std::fs::Permissions::from_mode(0o644))?;
+    part.as_file().sync_all()?;
     for attempt in 1..=ATTEMPTS {
         let name = match attempt {
             1 => format!("{stem}.{extension}"),

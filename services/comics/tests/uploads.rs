@@ -94,6 +94,13 @@ async fn a_comic_lands_in_the_comics_root_under_its_own_name() {
         std::fs::read(library.comics.join("Kelp Street 7.cbz")).unwrap(),
         bytes
     );
+    let stored = std::fs::metadata(library.comics.join("Kelp Street 7.cbz")).unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    assert_eq!(
+        stored.permissions().mode() & 0o777,
+        0o644,
+        "readable like any other file"
+    );
     assert!(files(&library.books).is_empty());
 }
 
