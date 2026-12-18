@@ -142,6 +142,8 @@ export component EmptyHome inherits Rectangle {
         y: 0px;
         width: min(root.width, 520px);
         height: root.height;
+        // Devices sits above the art, never on it.
+        padding-top: root.leads ? Theme.target : 0px;
         padding-left: Theme.pad;
         padding-right: Theme.pad;
         spacing: Theme.gap + Theme.gain-s;
