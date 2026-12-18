@@ -47,7 +47,8 @@ bundled() {
 first_start() {
     local log="$1" found=1 pid
     shift
-    READER_LOG=info setsid "$@" >"$log" 2>&1 &
+    READER_LOG=info,reader_library=debug RUST_LOG=comics_server=debug,reader_node=debug \
+        setsid "$@" >"$log" 2>&1 &
     pid=$!
     for _ in {1..180}; do
         if grep -q '^trace home shelf ' "$log"; then found=0; break; fi
@@ -97,5 +98,6 @@ data=$(mktemp -d)
 first_start appimage-first.log env XDG_DATA_HOME="$data" \
     dist/*.AppImage --appimage-extract-and-run "$books/Smoke Test.cbz"
 # The Flatpak keeps its data in its own folder, new on this runner.
-first_start flatpak-first.log flatpak run --user --env=READER_TRACE=1 --env=READER_LOG=info --env=LIBGL_ALWAYS_SOFTWARE=1 \
+first_start flatpak-first.log flatpak run --user --env=READER_TRACE=1 --env=READER_LOG=info,reader_library=debug \
+    --env=RUST_LOG=comics_server=debug,reader_node=debug --env=LIBGL_ALWAYS_SOFTWARE=1 \
     --filesystem="$books:ro" "$id" "$books/Smoke Test.cbz"
