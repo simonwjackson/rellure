@@ -2,7 +2,7 @@
   <img src="assets/masthead.svg" width="100%" alt="Rellure. Pick up where you left off.">
 </p>
 
-<p align="center">A comic and EPUB reader for Linux on Wayland.</p>
+<p align="center">Read your comics and EPUBs on Linux.</p>
 
 <p align="center">
   <a href="clients/native/Cargo.toml"><img src="assets/badge-version.svg" height="28" alt="Version 0.1.0"></a>
@@ -12,26 +12,29 @@
 </p>
 
 <p align="center">
-  <img src="assets/1-comics.png" width="100%" alt="Panel 1. The whole page. Or one panel at a time. A phone shows a full comic page; a tablet shows one panel of it, enlarged.">
+  <img src="assets/1-comics.png" width="100%" alt="Read one panel at a time. The phone shows a full comic page. The tablet shows a close-up of the moth flying past a lighthouse.">
 </p>
 <p align="center">
-  <img src="assets/2-books.png" width="100%" alt="Panel 2. Books too. Dark page or paper. A tablet shows a book chapter in two columns on paper; a phone shows the same chapter on a dark page.">
+  <img src="assets/2-books.png" width="100%" alt="The text fits your screen. The same chapter fills two columns on the tablet and one on the phone.">
 </p>
 <p align="center">
-  <img src="assets/3-place.png" width="100%" alt="Panel 3. Stop on the phone. Carry on from the tablet. The phone shows page 4 of a comic; the tablet's home screen offers the same comic at page 4 of 6.">
+  <img src="assets/3-place.png" width="100%" alt="Your tablet picks up on page 4. A moth carries your place in Moth &amp; Lantern from your phone to your tablet.">
 </p>
 <p align="center">
-  <img src="assets/4-places.png" width="100%" alt="Panel 4. Read ahead on both? Keep the place you want. A sheet lists the phone's place and the tablet's place, each with a Keep button.">
+  <img src="assets/4-places.png" width="100%" alt="Which page do you want to keep? The phone saved page 3 and the tablet saved page 5. Each has a Keep button.">
 </p>
 
 ---
 
-Rellure serves books from your own folders. Once you pair your devices,
-they can share your place even when the library server is offline.
+Point Rellure at the folders where you keep your books. Once you pair your
+devices, they can sync your place even when your library server is offline.
 
 ## Use
 
-With [Nix](https://nixos.org/download/) and flakes enabled, start the server:
+To try Rellure on one computer, you’ll need a Linux desktop with Wayland
+and [Nix](https://nixos.org/download/) with flakes enabled.
+
+Start the server with your own folders or use `~/Comics` and `~/Books`:
 
 ```sh
 mkdir -p ~/Comics ~/Books
@@ -39,13 +42,14 @@ nix run github:simonwjackson/rellure#comics-server -- \
   --root ~/Comics --epub-root ~/Books
 ```
 
-In another terminal, start the reader:
+Leave the server running and open the reader in a second terminal:
 
 ```sh
 nix run github:simonwjackson/rellure#reader-native
 ```
 
-In a third terminal, enter the six-digit code from the reader in place of `482913`:
+In a third terminal, pair the reader with your server. Replace `482913`
+with the six-digit code the reader shows you:
 
 ```sh
 nix run github:simonwjackson/rellure#comics-server -- admit 482913
@@ -53,24 +57,24 @@ nix run github:simonwjackson/rellure#comics-server -- admit 482913
 
 ## Support
 
-| | |
+| Feature | What you can do |
 | --- | --- |
-| ✅ | CBZ, CBR, PDF and DRM-free EPUB |
-| ✅ | Offline reading and progress sync |
-| ✅ | Linux on x86-64 and ARM64 |
-| 🧪 | Panel detection (off by default) |
-| 🧪 | Narration samples (with a speech model and mpv) |
+| Formats | Open CBZ, CBR, PDF and DRM-free EPUB files. |
+| Offline reading | Download a book and sync your place when you reconnect. |
+| Linux | Run the reader on x86-64 or ARM64 with Wayland. |
+| Panels (experimental) | Use `comics-server-panels` instead of `comics-server` to detect panels. |
+| Narration (experimental) | Play a short sample with a speech model and mpv. |
 
 ## Docs
 
-| | |
+| Guide | What it covers |
 | --- | --- |
-| [install](docs/install.md) | AppImage, Flatpak and Nix |
-| [devices](docs/devices.md) | Pair another reader, keep a book offline or add a server |
-| [build](docs/build.md) | Build the packages and publish a release |
+| [Install](docs/install.md) | Run Rellure with Nix, AppImage or Flatpak. |
+| [Devices](docs/devices.md) | Pair a reader, download a book or add a server. |
+| [Build](docs/build.md) | Build the Linux packages and publish a release. |
 
 ## Notes
 
 - The server listens on `127.0.0.1:4288`. Keep the HTTP API private.
 - Rellure takes its name from *reliure*, French for bookbinding.
-- The comic was drawn for this page.
+- The screenshots feature *Moth & Lantern*, an original comic for this README.
