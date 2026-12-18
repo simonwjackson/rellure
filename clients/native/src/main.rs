@@ -23,6 +23,7 @@ mod book;
 mod chapters;
 mod comic;
 mod decode;
+mod drops;
 mod home;
 mod hyphen;
 mod listening;
@@ -181,6 +182,7 @@ fn main() -> preview::Result<()> {
         app.add(args.map(PathBuf::from).collect());
         (app, local)
     };
+    drops::attach(&reader, _app.on_files());
     let _trace = trace::start(&reader);
     reader.run()?;
     Ok(())

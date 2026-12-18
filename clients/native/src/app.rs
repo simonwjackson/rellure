@@ -34,6 +34,15 @@ impl App {
             self.adding.take(chosen);
         }
     }
+    /// Where files dropped on the window go.
+    pub fn on_files(&self) -> impl Fn(Vec<std::path::PathBuf>) + 'static {
+        let adding = Rc::downgrade(&self.adding);
+        move |chosen| {
+            if let Some(adding) = adding.upgrade() {
+                adding.take(chosen);
+            }
+        }
+    }
     /// This device starts its own library and lets itself in: home says
     /// only that it is setting up until the library answers.
     pub fn set_up_locally(&self) {
