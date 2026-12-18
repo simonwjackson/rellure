@@ -47,6 +47,7 @@ fn line(r: &Reader) -> String {
         HomeMode::Waiting => "waiting",
         HomeMode::Shelf => "shelf",
         HomeMode::Notice => "notice",
+        HomeMode::Empty => "empty",
     };
     let front = r.get_front().row_data(r.get_lead().max(0) as usize);
     let front = front.map_or(String::new(), |card| {

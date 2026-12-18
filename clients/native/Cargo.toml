@@ -21,6 +21,9 @@ i-slint-common = { version = "=1.14.1", default-features = false, features = ["s
 # hyph-utf8 ships them (hyph-en-us, see `src/hyphen.rs` for the notice),
 # compiled into the crate's tries. About 27 KiB; no other language.
 hypher = { version = "=0.1.8", default-features = false, features = ["alloc", "english"] }
+# The system's file chooser through the XDG desktop portal, which the
+# Flatpak sandbox allows. No GTK.
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
 
 [build-dependencies]
 slint-build = "=1.14.1"

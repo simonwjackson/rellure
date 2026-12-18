@@ -130,18 +130,9 @@ pub fn home(answer: State<Catalog>, waited: Duration) -> Home {
 pub fn notice(home: &Home) -> Option<Notice> {
     let again = "The reader will try again on its own.";
     let (title, body, lines) = match home {
-        Home::Waiting | Home::NotJoined | Home::Shelf(_) => return None,
+        // An empty library is not a notice: home invites the first books.
+        Home::Waiting | Home::NotJoined | Home::Shelf(_) | Home::Empty { .. } => return None,
         Home::Opening => ("Opening the library".into(), "", vec![]),
-        Home::Empty { locations } if locations.is_empty() => (
-            "Nothing to read yet".into(),
-            "The server has no comics or books yet.",
-            vec![],
-        ),
-        Home::Empty { locations } => (
-            "Nothing to read yet".into(),
-            "The server looks for comics and books in:",
-            locations.clone(),
-        ),
         Home::Down { server: Some(name) } => (format!("Cannot reach {name}"), again, vec![]),
         Home::Down { server: None } => ("The library is not ready".into(), again, vec![]),
     };
@@ -150,6 +141,16 @@ pub fn notice(home: &Home) -> Option<Notice> {
         body: body.into(),
         lines,
     })
+}
+
+/// What home says while this device starts its own library and lets
+/// itself in: no code, no server, nothing to do but wait a moment.
+pub fn setting_up() -> Notice {
+    Notice {
+        title: "Setting up your library".into(),
+        body: "Your comics and books stay on this computer.".into(),
+        lines: vec![],
+    }
 }
 
 /// When to ask for the catalog again without being told to.

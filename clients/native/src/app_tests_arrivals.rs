@@ -133,7 +133,7 @@ impl Library for InMemoryArrival {
         }
         later(self.config.late, Ok(arrived.clone().unwrap_or_default()))
     }
-    pass_on!(self => self.inner; manifest, page, contents, chapter, narration, keep, preferences,
+    pass_on!(self => self.inner; manifest, page, contents, chapter, narration, keep, preferences, add,
         set_preferences, devices, rename, admit, remove, content_place);
 }
 

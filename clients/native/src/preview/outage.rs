@@ -120,6 +120,9 @@ impl Library for InMemoryOutage {
         let library = self.now(&self.settings, self.config.failed_settings);
         library.set_preferences(value)
     }
+    fn add(&self, path: &std::path::Path) -> Reply<Added> {
+        self.up.add(path)
+    }
 }
 
 #[cfg(test)]

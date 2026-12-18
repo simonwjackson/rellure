@@ -129,7 +129,7 @@ impl Library for InMemoryAdmission {
         self.asked.fetch_add(1, Ordering::SeqCst);
         self.now().devices()
     }
-    pass_on!(self => self.now(); catalog, manifest, page, contents, chapter, narration, progress, save,
+    pass_on!(self => self.now(); catalog, manifest, page, contents, chapter, narration, progress, save, add,
         resolve, keep, preferences, set_preferences, rename, admit, remove, content_place);
 }
 
@@ -222,15 +222,15 @@ fn a_reader_that_is_let_in_shows_the_library_on_its_own() {
     assert_eq!(since, 0, "let in: the reader stops asking for the devices");
 }
 
-/// With an empty library home has no deck and no More, so the notice
+/// With an empty library home has no deck and no More, so the empty home
 /// itself leads to Devices.
 #[test]
 fn an_empty_library_still_leads_to_devices() {
     let mut seed = group_seed();
     seed.catalog.items.clear();
     let bench = started(Arc::new(InMemoryLibrary::new(seed, Behavior::default())));
-    bench.until("home says the library is empty", |r| {
-        r.get_mode() == HomeMode::Notice
+    bench.until("home invites the first books", |r| {
+        r.get_mode() == HomeMode::Empty
     });
     assert!(bench.reader.get_notice_leads());
     bench.key('d');
@@ -673,7 +673,7 @@ impl InMemoryStages {
 }
 
 impl Library for InMemoryStages {
-    pass_on!(self => self.now(); catalog, manifest, page, contents, chapter, narration, progress, save,
+    pass_on!(self => self.now(); catalog, manifest, page, contents, chapter, narration, progress, save, add,
         resolve, keep, preferences, set_preferences, devices, rename, admit, remove, content_place);
 }
 

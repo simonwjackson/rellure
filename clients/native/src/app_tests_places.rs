@@ -98,7 +98,7 @@ impl Library for InMemorySequel {
             (false, None) => self.inner.progress(id, content),
         }
     }
-    pass_on!(self => self.inner; catalog, manifest, page, contents, chapter, narration, save, keep,
+    pass_on!(self => self.inner; catalog, manifest, page, contents, chapter, narration, save, keep, add,
         preferences, set_preferences, devices, rename, admit, remove, content_place);
 }
 

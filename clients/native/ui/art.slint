@@ -1,0 +1,86 @@
+// The onboarding art: original line art in the style of the README's
+// comic covers (flat colour, dark outlines). A moth carries a pink book to
+// a stack of comics and books. It only draws.
+import { Theme } from "theme.slint";
+
+// Colours from the app's own world: the comic covers and the theme. Pink
+// is the accent; nothing here is a corporate blue.
+export global Warm {
+    out property <color> pink: Theme.accent;
+    out property <color> cream: Theme.paper;
+    out property <color> cream-hover: #fffbf2;
+    out property <color> cream-pressed: #e6dccb;
+    out property <color> orange: #f59d6b;
+    out property <color> sand: #eac56d;
+    out property <color> teal: #1e8f89;
+    out property <color> lavender: #b6a8ff;
+    out property <color> violet: #8a78e6;
+    out property <color> ink: #14110f;
+    // A raised surface: the panels and the drop frame.
+    out property <color> sheet: #1f1d1a;
+    // A quiet control under the pointer, and pressed.
+    out property <color> hover: #2e2b27;
+    out property <color> pressed: #3a3733;
+}
+
+// One shape of the art on its 280 x 200 grid: its path, its colours, and
+// its outline as a share of the art's line.
+struct ArtShape { d: string, fill: color, stroke: color, weight: float }
+
+export component MothArt inherits Rectangle {
+    // The width of a full outline.
+    in property <length> line: 3px;
+    // Back to front: speed lines; the stack (teal, orange, sand) with its
+    // pages and spines; the moth's back wing, front wing with its eye
+    // spot, body, head and goggle, antennae; and the pink book it carries.
+    property <[ArtShape]> shapes: [
+        { d: "M 96 30 L 128 38 M 100 50 L 132 52 M 108 68 L 130 66", fill: #00000000, stroke: Warm.cream, weight: 1 },
+        { d: "M 40 152 L 236 152 Q 242 152 242 158 L 242 176 Q 242 182 236 182 L 40 182 Q 34 182 34 176 L 34 158 Q 34 152 40 152 Z", fill: Warm.teal, stroke: Warm.ink, weight: 1 },
+        { d: "M 58 126 L 222 126 Q 228 126 228 132 L 228 146 Q 228 152 222 152 L 58 152 Q 52 152 52 146 L 52 132 Q 52 126 58 126 Z", fill: Warm.orange, stroke: Warm.ink, weight: 1 },
+        { d: "M 72 104 L 206 104 Q 212 104 212 110 L 212 120 Q 212 126 206 126 L 72 126 Q 66 126 66 120 L 66 110 Q 66 104 72 104 Z", fill: Warm.sand, stroke: Warm.ink, weight: 1 },
+        { d: "M 214 156 L 238 156 L 238 178 L 214 178 Z M 56 130 L 78 130 L 78 148 L 56 148 Z M 186 108 L 208 108 L 208 122 L 186 122 Z", fill: Warm.cream, stroke: Warm.ink, weight: 0.7 },
+        { d: "M 216 163 L 236 163 M 216 170 L 236 170 M 58 136 L 76 136 M 58 142 L 76 142 M 188 115 L 206 115 M 50 152 L 50 182 M 96 126 L 96 152 M 84 104 L 84 126", fill: #00000000, stroke: Warm.ink, weight: 0.6 },
+        { d: "M 178 60 C 152 72 150 98 170 100 C 188 102 196 80 190 62 Z", fill: Warm.violet, stroke: Warm.ink, weight: 1 },
+        { d: "M 188 56 C 166 18 132 14 134 38 C 136 62 168 70 192 62 Z", fill: Warm.lavender, stroke: Warm.ink, weight: 1 },
+        { d: "M 146 38 A 8 8 0 1 0 162 38 A 8 8 0 1 0 146 38 Z", fill: Warm.sand, stroke: Warm.ink, weight: 0.8 },
+        { d: "M 182 64 A 17 9 0 1 0 216 64 A 17 9 0 1 0 182 64 Z M 210 52 A 10 10 0 1 0 230 52 A 10 10 0 1 0 210 52 Z", fill: Warm.cream, stroke: Warm.ink, weight: 1 },
+        { d: "M 218 51 A 5 5 0 1 0 228 51 A 5 5 0 1 0 218 51 Z", fill: Warm.teal, stroke: Warm.ink, weight: 0.7 },
+        { d: "M 216 43 C 214 31 208 26 200 24 M 224 43 C 228 31 236 27 244 27 M 198 72 L 196 84", fill: #00000000, stroke: Warm.cream, weight: 0.8 },
+        { d: "M 180 84 L 210 79 L 215 105 L 185 110 Z M 185 84 L 190 109", fill: Warm.pink, stroke: Warm.ink, weight: 1 },
+    ];
+    for shape in root.shapes: Path {
+        width: root.width;
+        height: root.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 280;
+        viewbox-height: 200;
+        commands: shape.d;
+        fill: shape.fill;
+        stroke: shape.stroke;
+        stroke-width: root.line * shape.weight;
+    }
+}
+
+// The pink book the moth carries, alone: the mark of every Add.
+export component BookMark inherits Path {
+    viewbox-x: 176;
+    viewbox-y: 76;
+    viewbox-width: 42;
+    viewbox-height: 38;
+    commands: "M 180 84 L 210 79 L 215 105 L 185 110 Z M 185 84 L 190 109";
+    fill: Warm.pink;
+    stroke: Warm.ink;
+    stroke-width: 1.5px;
+}
+
+// The keyboard focus ring: 2 px of paper, 4 px outside the control. Its
+// user sets its size: the control's plus 8 px.
+export component FocusRing inherits Rectangle {
+    in property <length> radius;
+    x: -4px;
+    y: -4px;
+    border-width: 2px;
+    border-color: Theme.paper;
+    border-radius: self.radius + 4px;
+}

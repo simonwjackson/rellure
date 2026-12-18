@@ -308,3 +308,29 @@ pub struct Preferences {
     pub size: TextSize,
     pub colour: PageColour,
 }
+/// What became of one file the person added to their library.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Added {
+    /// The library keeps it under this file name and lists it after its
+    /// next scan; reissue the catalog.
+    Kept { name: String },
+    Skipped(Skip),
+}
+/// Why a library did not keep a file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Skip {
+    /// Not a CBZ, CBR, PDF or EPUB.
+    Unsupported,
+    /// The library already holds the same bytes.
+    Duplicate,
+    /// An EPUB with DRM.
+    Drm,
+    /// A supported kind of file that cannot be read.
+    Damaged,
+    /// Larger than the library takes.
+    TooLarge,
+    /// The library's disk is too full.
+    NoSpace,
+    /// The library refused it or could not store it.
+    Failed,
+}

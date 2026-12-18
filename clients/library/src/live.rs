@@ -1,3 +1,4 @@
+mod add;
 mod binding;
 mod cache;
 mod holders;
@@ -381,6 +382,10 @@ impl Library for LiveLibrary {
                 Ok(value)
             })
         })
+    }
+    fn add(&self, path: &Path) -> Reply<Added> {
+        let path = path.to_owned();
+        self.aside(async move |d| d.add(&path).await)
     }
 }
 fn unavailable(_: impl std::fmt::Debug) -> Failure {

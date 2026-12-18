@@ -40,6 +40,7 @@ pub enum Operation {
     Keep,
     Preferences,
     SetPreferences,
+    Add,
 }
 
 /// Success uses Seed, including empty and conflicting snapshots. Offline
@@ -372,6 +373,46 @@ impl Library for InMemoryLibrary {
         self.run(Operation::SetPreferences, |s| {
             s.preferences = value;
             Ok(value)
+        })
+    }
+    /// Judged by the file's extension, not its contents: a comic or a book
+    /// joins the front of the catalog, unread; one whose title is already
+    /// listed is a duplicate. The file is never read.
+    fn add(&self, path: &std::path::Path) -> Reply<Added> {
+        self.run(Operation::Add, |s| {
+            let title = path
+                .file_stem()
+                .map(|stem| stem.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let extension = path
+                .extension()
+                .map(|e| e.to_string_lossy().to_ascii_lowercase())
+                .unwrap_or_default();
+            let kind = match extension.as_str() {
+                "cbz" | "cbr" | "cb7" | "pdf" => Kind::Comic {
+                    issue: String::new(),
+                    pages: 1,
+                },
+                "epub" => Kind::Book { authors: vec![] },
+                _ => return Ok(Added::Skipped(Skip::Unsupported)),
+            };
+            if s.catalog.items.iter().any(|item| item.title == title) {
+                return Ok(Added::Skipped(Skip::Duplicate));
+            }
+            let name = format!("{title}.{extension}");
+            s.catalog.items.insert(
+                0,
+                Item {
+                    id: format!("added/{name}"),
+                    content: "1".into(),
+                    title,
+                    kind,
+                    cover: None,
+                    progress: Progress::Unread,
+                    kept: false,
+                },
+            );
+            Ok(Added::Kept { name })
         })
     }
 }

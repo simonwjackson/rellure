@@ -272,6 +272,36 @@ async fn link(l: &LiveLibrary, id: NodeId, up: bool) {
     .await
     .unwrap();
 }
+/// A paired reader sends a file to the library it reads from: the library
+/// keeps a comic under its own name, then names the same bytes a duplicate
+/// and a renamed text file unsupported.
+#[tokio::test]
+async fn a_paired_reader_adds_files_to_its_library() {
+    let s = Server::new().await;
+    let dir = TempDir::new().unwrap();
+    let (l, _) = s.pair(&dir, "Phone").await;
+    ready(l.catalog()).await;
+    let comic = dir.path().join("Kelp Street 7.cbz");
+    let mut archive = zip::ZipWriter::new(fs::File::create(&comic).unwrap());
+    archive
+        .start_file("001.png", zip::write::SimpleFileOptions::default())
+        .unwrap();
+    std::io::Write::write_all(&mut archive, b"a page").unwrap();
+    archive.finish().unwrap();
+    let kept = Added::Kept {
+        name: "Kelp Street 7.cbz".into(),
+    };
+    assert_eq!(ready(l.add(&comic)).await, kept);
+    let stored = s.state.library_locations[0].clone() + "/Kelp Street 7.cbz";
+    assert_eq!(fs::read(stored).unwrap(), fs::read(&comic).unwrap());
+    assert_eq!(ready(l.add(&comic)).await, Added::Skipped(Skip::Duplicate));
+    let notes = dir.path().join("notes.cbz");
+    fs::write(&notes, "not a comic").unwrap();
+    assert_eq!(ready(l.add(&notes)).await, Added::Skipped(Skip::Unsupported));
+    let missing = dir.path().join("gone.cbz");
+    assert_eq!(answer(l.add(&missing)).await, Err(Failure::Unavailable));
+}
+
 #[tokio::test]
 async fn not_joined_never_discloses_data() {
     let s = Server::new().await;

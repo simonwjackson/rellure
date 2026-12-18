@@ -148,19 +148,15 @@ fn the_shelf_groups_by_kind_and_marks_the_deck() {
 }
 
 #[test]
-fn an_empty_library_says_where_the_server_looks() {
+fn an_empty_library_invites_books_and_looks_again() {
     let catalog = Catalog {
         items: vec![],
         locations: vec!["/srv/comics".into(), "/srv/books".into()],
     };
     let state = home(State::Ready(catalog), Duration::ZERO);
-    let said = notice(&state).unwrap();
-    assert_eq!(said.title, "Nothing to read yet");
-    assert_eq!(said.body, "The server looks for comics and books in:");
-    assert_eq!(said.lines, vec!["/srv/comics", "/srv/books"]);
+    assert!(matches!(state, Home::Empty { .. }));
+    assert_eq!(notice(&state), None);
     assert_eq!(ask_again(&state), Some(LOOK_AGAIN));
-    let bare = home(State::Ready(Catalog::default()), Duration::ZERO);
-    assert_eq!(notice(&bare).unwrap().lines, Vec::<String>::new());
 }
 
 #[test]
