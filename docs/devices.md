@@ -9,13 +9,13 @@ You can [read on one computer](install.md) without adding any other devices. If 
 
 ## Pair another reader
 
-The reader looks for a server at `127.0.0.1:4288`. If the server runs on another machine, you can forward that port over SSH. Replace `user@server` with your SSH login:
+Rellure looks for a library at `127.0.0.1:4288` before it starts its own. To use the library on your first computer from another device, forward that port over SSH. Replace `user@computer` with your SSH login:
 
 ```sh
-ssh -N -L 127.0.0.1:4288:127.0.0.1:4288 user@server
+ssh -N -L 127.0.0.1:4288:127.0.0.1:4288 user@computer
 ```
 
-Leave the tunnel open and [open the reader](install.md#open-the-reader) on the new device. You can skip the local library step on this device. If you already have a private HTTPS proxy, you can use it instead:
+Leave the tunnel open and [open Rellure](install.md#get-rellure) on the new device. It uses the library through the tunnel instead of starting its own. If you already have a private HTTPS proxy, you can use it instead:
 
 ```sh
 READER_SERVER=https://reader.example.org nix run github:simonwjackson/rellure#reader-native
@@ -23,7 +23,9 @@ READER_SERVER=https://reader.example.org nix run github:simonwjackson/rellure#re
 
 Use the same address each time. Rellure keeps separate data for each server address. Don't expose the HTTP API to the public internet.
 
-Check the six-digit code on the new device. On the computer with your library, replace `482913` with that code:
+The new device shows a six-digit code. On the computer with your library, open **Devices** from **More** and select **Admit** beside the device with the same code.
+
+If you run a library yourself, without the app, you can admit from a terminal instead. Replace `482913` with the code:
 
 ```sh
 nix run github:simonwjackson/rellure#comics-server -- admit 482913

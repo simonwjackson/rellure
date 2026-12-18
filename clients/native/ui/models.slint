@@ -36,7 +36,9 @@ export struct Notice {
     lines: [string],
 }
 
-export enum HomeMode { waiting, shelf, notice }
+// `empty`: the library answered and holds nothing; home invites the first
+// comics and books.
+export enum HomeMode { waiting, shelf, notice, empty }
 
 // Whether content the reader asked for has come: not yet, here, or it
 // cannot be fetched now (R22).
@@ -105,6 +107,21 @@ export struct DeviceRow {
 export struct HolderLine {
     name: string,
     status: string,
+}
+
+// A file that was not added, and why, in words.
+export struct Skipped { name: string, reason: string }
+
+// A batch of files on its way into the library. `shown` while the panel
+// is up; `done` once nothing is left to send. `count` of `total` were
+// added (while done) or sent (while adding); `file` is the one on its way.
+export struct AddingView {
+    shown: bool,
+    done: bool,
+    count: int,
+    total: int,
+    file: string,
+    skips: [Skipped],
 }
 
 // One of two saved places: the device it came from, and how far in.

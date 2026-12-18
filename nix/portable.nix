@@ -1,4 +1,4 @@
-{ pkgs, reader }:
+{ pkgs, reader, server }:
 
 let
   arch = pkgs.stdenv.hostPlatform.uname.processor;
@@ -26,10 +26,14 @@ let
     url = "https://raw.githubusercontent.com/googlefonts/literata/3.103/OFL.txt";
     sha256 = "8742963604cd89dc81437811a850018fc03b2bfad686d7422c8235967c87614e";
   };
+  # The library the reader starts when it has no other, and the PDF tools
+  # it runs. Their libraries are copied in; see packaging/bundle-libs.
+  pdf = pkgs.poppler-utils;
+  closure = pkgs.closureInfo { rootPaths = [ server pdf ]; };
   # Use the tested ELF, not the Nix wrapper. The distro or Flatpak runtime
   # supplies glibc, libgcc and the Wayland and graphics driver stack.
   payload = pkgs.runCommand "${name}-payload" {
-    nativeBuildInputs = [ pkgs.patchelf pkgs.desktop-file-utils pkgs.librsvg ];
+    nativeBuildInputs = [ pkgs.patchelf pkgs.desktop-file-utils pkgs.librsvg pkgs.nukeReferences ];
     allowedReferences = [ ];
   } ''
     set -euo pipefail
@@ -41,6 +45,15 @@ let
     test -z "$(patchelf --print-rpath "$out/bin/rellure-bin")"
     test "$(patchelf --print-interpreter "$out/bin/rellure-bin")" = ${platform.loader}
     install -m755 ${../packaging/rellure} "$out/bin/rellure"
+    library="$out/lib/rellure"
+    install -Dm755 ${server}/bin/.comics-server-wrapped "$library/comics-server"
+    bash ${../packaging/bundle-libs} "$library" ${closure}/store-paths ${platform.loader}
+    # The PDF tools bring their own glibc, run through its loader.
+    install -Dm755 -t "$library/pdf" ${pdf}/bin/pdftoppm ${pdf}/bin/pdfinfo
+    bash ${../packaging/bundle-libs} "$library/pdf" ${closure}/store-paths ${platform.loader} --own-libc
+    install -m755 ${../packaging/pdf-tool} "$library/pdftoppm"
+    install -m755 ${../packaging/pdf-tool} "$library/pdfinfo"
+    install -m755 ${../packaging/comics-server} "$out/bin/comics-server"
     mkdir -p "$out/share/rellure/fonts" "$out/share/licenses/rellure"
     cp -L ${reader.fonts}/*.ttf "$out/share/rellure/fonts/"
     cp ${robotoLicense} "$out/share/licenses/rellure/Roboto-OFL.txt"

@@ -9,19 +9,25 @@
 //! `READER_SERVER_NAME` (how the reader names that server),
 //! `READER_DEVICE_NAME` (this device's name in the group; the host name by
 //! default), `READER_STORE` (the device's store folder) and `READER_LOG`
-//! (what the library and the node layer log to stderr).
+//! (what the library and the node layer log to stderr). With no
+//! `READER_SERVER` and no library answering, the reader starts its own
+//! (`local_library`, `READER_LIBRARY` names the server to run).
+//! Files and folders named after the options are added to the library.
 //!
 //! Narration plays through the mpv at the absolute path `READER_MPV`, which
 //! the Nix package pins. `READER_AUDIO=null` plays it to no device, for the
 //! rig and tests. With no usable mpv, Listen says the build cannot play.
+mod adding;
 mod app;
 mod book;
 mod chapters;
 mod comic;
 mod decode;
+mod drops;
 mod home;
 mod hyphen;
 mod listening;
+mod local_library;
 mod narration;
 mod notice;
 mod page_point;
@@ -33,6 +39,7 @@ mod shelf;
 mod trace;
 mod typeset;
 
+use local_library::LocalLibrary;
 use reader_library::{Library, LiveConfig, LiveLibrary, OpenError, DEFAULT_SERVER};
 use slint::ComponentHandle;
 use std::path::PathBuf;
@@ -84,17 +91,23 @@ fn store(server: &str) -> PathBuf {
     if let Some(folder) = std::env::var_os("READER_STORE") {
         return PathBuf::from(folder);
     }
-    let data = std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")))
-        .unwrap_or_else(|| PathBuf::from("."));
-    data.join("reader/library").join(store_key(server))
+    local_library::data()
+        .join("reader/library")
+        .join(store_key(server))
 }
 
-fn live() -> preview::Result<(Arc<dyn Library>, String)> {
+/// The live library: the server `READER_SERVER` names, else the library
+/// on this computer (`local`, when the reader started it).
+fn live(local: Option<&LocalLibrary>) -> preview::Result<(Arc<dyn Library>, String)> {
     let server = std::env::var("READER_SERVER").unwrap_or_else(|_| DEFAULT_SERVER.into());
-    let name = std::env::var("READER_SERVER_NAME").unwrap_or_else(|_| host(&server).into());
-    let folder = store(&server);
+    let name = match local {
+        Some(_) => "your library".into(),
+        None => std::env::var("READER_SERVER_NAME").unwrap_or_else(|_| host(&server).into()),
+    };
+    let folder = match local {
+        Some(local) => local.store(),
+        None => store(&server),
+    };
     // The device's name in the group. The library's default is the host name.
     let mut config = LiveConfig::default();
     if let Ok(device) = std::env::var("READER_DEVICE_NAME") {
@@ -146,22 +159,32 @@ fn main() -> preview::Result<()> {
     let mut args = std::env::args().skip(1).peekable();
     let fixture = args.next_if(|arg| arg == "--fixture").is_some();
     let reader = Reader::new()?;
-    let _app = if fixture {
+    let (_app, _local) = if fixture {
         let dir = PathBuf::from(args.next().unwrap_or_else(|| ".".into()));
         let scene = args.next().unwrap_or_else(|| "home".into());
         let (state, seed) = scene.split_once('@').unwrap_or((&scene, "bundle"));
         let library = preview::library(&dir, state, seed)?;
         let (weak, state) = (reader.as_weak(), state.to_string());
-        app::start(&reader, library, preview::PEER, player(), move || {
+        let app = app::start(&reader, library, preview::PEER, player(), move || {
             if let Some(reader) = weak.upgrade() {
                 preview::scene(&reader, &state);
             }
-        })
+        });
+        (app, None)
     } else {
         log_to_stderr();
-        let (library, name) = live()?;
-        app::start(&reader, library, &name, player(), || {})
+        let local = LocalLibrary::start();
+        let (library, name) = live(local.as_ref())?;
+        let app = app::start(&reader, library.clone(), &name, player(), || {});
+        if let Some(local) = &local {
+            app.set_up_locally();
+            local.admit(library);
+        }
+        // Files named on the command line, as "Open with" names them.
+        app.add(args.map(PathBuf::from).collect());
+        (app, local)
     };
+    drops::attach(&reader, _app.on_files());
     let _trace = trace::start(&reader);
     reader.run()?;
     Ok(())

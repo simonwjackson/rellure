@@ -130,7 +130,7 @@ fn failed<T>(failure: Failure) -> Reply<T> {
 }
 
 impl Library for InMemoryReplaced {
-    pass_on!(self => self.inner; narration,
+    pass_on!(self => self.inner; narration, add,
         keep, preferences, set_preferences, devices, rename, admit, remove, content_place);
     // Media, as the device library serves it: for the listed content only.
     fn manifest(&self, id: &str, content: &str) -> Reply<Vec<Page>> {

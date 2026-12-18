@@ -1,4 +1,4 @@
-{ pkgs, proseql }:
+{ pkgs, proseql, comics-server }:
 
 let
   # The UI names Roboto and Literata. The devices ship neither, so the
@@ -30,6 +30,7 @@ pkgs.rustPlatform.buildRustPackage {
   postInstall = ''
     wrapProgram $out/bin/reader-native \
       --set READER_MPV ${pkgs.mpv-unwrapped}/bin/mpv \
+      --set-default READER_LIBRARY ${comics-server}/bin/comics-server \
       --set SLINT_BACKEND winit-femtovg \
       --set-default SLINT_DEFAULT_FONT ${fonts} \
       --prefix LD_LIBRARY_PATH : ${pkgs.lib.makeLibraryPath [ pkgs.wayland pkgs.libxkbcommon pkgs.libglvnd ]}

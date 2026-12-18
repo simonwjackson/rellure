@@ -10,7 +10,7 @@ libc = "0.2"
 serde_json = "1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-slint = { version = "=1.14.1", default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "renderer-femtovg"] }
+slint = { version = "=1.14.1", default-features = false, features = ["std", "compat-1-2", "backend-winit-wayland", "renderer-femtovg", "raw-window-handle-06"] }
 # Inline emphasis is typeset with the Parley layout and the font collection
 # that Slint's renderer uses, so its lines break where Slint's would. These
 # are Slint's own crates at its exact version; the renderer enables the same
@@ -21,6 +21,14 @@ i-slint-common = { version = "=1.14.1", default-features = false, features = ["s
 # hyph-utf8 ships them (hyph-en-us, see `src/hyphen.rs` for the notice),
 # compiled into the crate's tries. About 27 KiB; no other language.
 hypher = { version = "=0.1.8", default-features = false, features = ["alloc", "english"] }
+# The system's file chooser through the XDG desktop portal, which the
+# Flatpak sandbox allows. No GTK.
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
+# Files dropped on the window, which winit 0.30 does not hand over on
+# Wayland: a data device on the window's own connection (see src/drops.rs).
+raw-window-handle = "0.6"
+wayland-client = "0.31"
+wayland-backend = { version = "0.3", features = ["client_system"] }
 
 [build-dependencies]
 slint-build = "=1.14.1"

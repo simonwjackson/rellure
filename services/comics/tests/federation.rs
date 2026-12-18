@@ -101,6 +101,8 @@ mod progress;
 #[path = "federation/replica.rs"]
 mod replica;
 mod support;
+#[path = "federation/uploads.rs"]
+mod uploads;
 use axum::{
     body::{to_bytes, Body},
     http::Request,

@@ -63,6 +63,9 @@ macro_rules! pass_on {
             $to.resolve(id, content, shown, choice)
         }
     };
+    (@one $me:ident, $to:expr, add) => {
+        fn add(&$me, path: &std::path::Path) -> Reply<Added> { $to.add(path) }
+    };
     (@one $me:ident, $to:expr, keep) => {
         fn keep(&$me, id: &str, enabled: bool) -> Reply<bool> { $to.keep(id, enabled) }
     };
@@ -91,6 +94,8 @@ macro_rules! pass_on {
     };
 }
 
+#[path = "app_tests_adding.rs"]
+mod adding;
 #[path = "app_tests_arrivals.rs"]
 mod arrivals;
 #[path = "app_tests_comic.rs"]
@@ -340,6 +345,7 @@ impl<L: Library> RecordingLibrary<L> {
 }
 
 impl<L: Library> Library for RecordingLibrary<L> {
+    pass_on!(self => self.inner; add);
     fn devices(&self) -> Reply<Devices> {
         *self.asked_devices.lock().unwrap() += 1;
         self.inner.devices()

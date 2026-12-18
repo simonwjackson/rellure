@@ -97,4 +97,10 @@ pub trait Library: Send + Sync {
     fn keep(&self, id: &str, enabled: bool) -> Reply<bool>;
     fn preferences(&self) -> Reply<Preferences>;
     fn set_preferences(&self, value: Preferences) -> Reply<Preferences>;
+    /// Send the file at `path` to a library this device belongs to, which
+    /// keeps or skips it. Ready(Skipped) is the library's verdict; Failed is
+    /// no verdict (NotJoined, Unreachable when no library answered,
+    /// Unavailable when the file cannot be read). Dropping the Reply stops
+    /// the transfer and the library keeps nothing.
+    fn add(&self, path: &std::path::Path) -> Reply<Added>;
 }

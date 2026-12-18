@@ -46,6 +46,32 @@ pub(super) async fn rpc(node: &Node, id: NodeId, r: &RpcRequest) -> io::Result<R
     })
     .await?
 }
+/// How long a library may take to judge a file it has received whole.
+const VERDICT: Duration = Duration::from_secs(600);
+/// Send the file at `path` to library `id` and read its verdict. The
+/// file's length must still be `request.size`.
+pub(super) async fn upload(
+    node: &Node,
+    id: NodeId,
+    path: &std::path::Path,
+    request: &comics_rpc::upload::UploadRequest,
+) -> io::Result<comics_rpc::upload::UploadOutcome> {
+    let mut file = tokio::fs::File::open(path).await?;
+    let mut s = node.stream(id, Channel::Upload).await?;
+    send(&mut s, &serde_json::to_vec(request)?).await?;
+    let sent = tokio::io::copy(&mut (&mut file).take(request.size), &mut s.send).await?;
+    if sent != request.size {
+        return Err(io::ErrorKind::UnexpectedEof.into());
+    }
+    s.send.shutdown().await?;
+    timeout(VERDICT, async {
+        let n = s.recv.read_u32().await?;
+        Ok(serde_json::from_slice(
+            &read(&mut s, n.into(), REQUEST).await?,
+        )?)
+    })
+    .await?
+}
 pub(super) async fn get(node: &Node, id: NodeId, url: &str) -> io::Result<Option<Vec<u8>>> {
     get_at_most(node, id, url, RESPONSE).await
 }
@@ -99,7 +125,8 @@ async fn exchange(
             stream.send.write_u64(data.len() as u64).await?;
             stream.send.write_all(&data).await?;
         }
-        Channel::Records => return Ok(()),
+        // A reader holds no library to add to.
+        Channel::Records | Channel::Upload => return Ok(()),
     }
     stream.send.shutdown().await
 }

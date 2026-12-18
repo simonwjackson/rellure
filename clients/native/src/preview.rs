@@ -20,6 +20,7 @@
 //! wait to join), `places` (two saved places on a comic and on a book),
 //! and, for a reader that has not joined, `join-notasked`, `join-asking`,
 //! `join-waiting`, `join-refused` and `join-unreachable`.
+mod adding;
 mod drag;
 mod emphasis;
 mod found;
@@ -227,6 +228,9 @@ pub fn scene(reader: &Reader, name: &str) {
     if let Some(page) = page_scene(name) {
         reader.invoke_open_book(0);
         reader.invoke_book_jump(page);
+        return;
+    }
+    if adding::scene(reader, name) {
         return;
     }
     match name {

@@ -1,5 +1,6 @@
 //! Wires the reader's UI to a `Library`. The UI learns only what the
 //! adapters hand it; which library it is was chosen in `main`.
+use crate::adding::Adding;
 use crate::chapters::Chapters;
 use crate::listening::Listen;
 use crate::narration::player::Player;
@@ -21,8 +22,32 @@ pub struct App {
     _listen: Rc<Listen>,
     _group: Rc<Group>,
     _choosing: Rc<Choosing>,
+    adding: Rc<Adding>,
     #[cfg(test)]
     pump: Rc<Pump>,
+}
+
+impl App {
+    /// Add these files and folders to the library, as if they were chosen.
+    pub fn add(&self, chosen: Vec<std::path::PathBuf>) {
+        if !chosen.is_empty() {
+            self.adding.take(chosen);
+        }
+    }
+    /// Where files dropped on the window go.
+    pub fn on_files(&self) -> impl Fn(Vec<std::path::PathBuf>) + 'static {
+        let adding = Rc::downgrade(&self.adding);
+        move |chosen| {
+            if let Some(adding) = adding.upgrade() {
+                adding.take(chosen);
+            }
+        }
+    }
+    /// This device starts its own library and lets itself in: home says
+    /// only that it is setting up until the library answers.
+    pub fn set_up_locally(&self) {
+        self._shelf.set_up_locally();
+    }
 }
 
 #[cfg(test)]
@@ -65,6 +90,7 @@ pub fn start(
         chapters.clone(),
     );
     let group = Group::new(reader, library.clone(), pump.clone(), shelf.clone(), peer);
+    let adding = Adding::new(reader, library.clone(), pump.clone(), shelf.clone());
     let choosing = Choosing::new(reader, library, pump, shelf.clone());
     let (home, comic, book) = (shelf.clone(), pages.clone(), chapters.clone());
     let (places, heard) = (choosing.clone(), listen.clone());
@@ -131,6 +157,7 @@ pub fn start(
         _listen: listen,
         _group: group,
         _choosing: choosing,
+        adding,
         #[cfg(test)]
         pump: timer,
     }

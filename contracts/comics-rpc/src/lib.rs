@@ -1,5 +1,6 @@
 mod binding;
 mod reading;
+pub mod upload;
 pub use binding::*;
 pub use reading::*;
 

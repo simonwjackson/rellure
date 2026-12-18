@@ -44,9 +44,10 @@ fn held(r: &Reader) -> String {
 
 fn line(r: &Reader) -> String {
     let mode = match r.get_mode() {
-        HomeMode::Waiting => "waiting",
-        HomeMode::Shelf => "shelf",
-        HomeMode::Notice => "notice",
+        HomeMode::Waiting => "waiting".to_string(),
+        HomeMode::Shelf => "shelf".to_string(),
+        HomeMode::Notice => format!("notice '{}'", r.get_notice().title),
+        HomeMode::Empty => "empty".to_string(),
     };
     let front = r.get_front().row_data(r.get_lead().max(0) as usize);
     let front = front.map_or(String::new(), |card| {

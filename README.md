@@ -13,19 +13,19 @@
 
 ---
 
-Rellure opens comics and books from your own folders and remembers where
+Rellure keeps your comics and books on your computer and remembers where
 you stop. One computer is all you need.
 
 ## Use
 
-[Start your library](docs/install.md#start-your-library) with Nix, then
-choose how to open the reader on the same computer.
+Open Rellure and select **Add comics or books**. It sets up its own
+library the first time, with no terminal or pairing code.
 
 | | |
 | --- | --- |
 | [AppImage](docs/install.md#appimage) | Run the reader from a single file. |
 | [Flatpak](docs/install.md#flatpak) | Install the reader for your user account. |
-| [Nix](docs/install.md#nix) | Run the reader directly from the flake. |
+| [Nix](docs/install.md#nix) | Run Rellure directly from the flake. |
 
 [Download the preview packages](docs/install.md#downloads) for Linux with
 Wayland (x86-64 or ARM64).

@@ -1,5 +1,6 @@
 import { Theme } from "theme.slint";
-import { Card, Notice, HomeMode, PagePlan, Leaf, Fetch, Step, Block, ChapterView, DeviceRow, HolderLine, PlaceSide } from "models.slint";
+import { Card, Notice, HomeMode, PagePlan, Leaf, Fetch, Step, Block, ChapterView, DeviceRow, HolderLine, PlaceSide, AddingView, Skipped } from "models.slint";
+import { EmptyHome, AddRow, DropFrame, AddingPanel } from "adding.slint";
 import { ItemSheet } from "sheet.slint";
 import { DevicesSheet, RemoveSheet } from "devices.slint";
 import { PlacesSheet } from "places.slint";
@@ -10,7 +11,7 @@ import { ComicView } from "comic-view.slint";
 import { Listening } from "listen.slint";
 export { Listening }
 export { Theme }
-export { Card, Notice, HomeMode, PagePlan, Leaf, Fetch, Step, Block, ChapterView, DeviceRow, HolderLine, PlaceSide }
+export { Card, Notice, HomeMode, PagePlan, Leaf, Fetch, Step, Block, ChapterView, DeviceRow, HolderLine, PlaceSide, AddingView, Skipped }
 
 export component Reader inherits Window {
     title: "Reader";
@@ -111,6 +112,15 @@ export component Reader inherits Window {
     callback restart(int);
     // The shelf rows in view changed: see `comics-from` to `books-to`.
     callback shelf-moved();
+    // Adding: choose files, or a folder, in the system's file chooser;
+    // stop the batch on its way; put its panel away.
+    callback add-files();
+    callback add-folder();
+    callback stop-adding();
+    callback close-adding();
+    in property <AddingView> adding;
+    // Files are dragged over the window.
+    in property <bool> dropping;
 
     // State at rest. The deck item in front, and where the deck is.
     in-out property <int> lead <=> home-view.lead;
@@ -363,6 +373,10 @@ export component Reader inherits Window {
                 root.sheet = false;
                 return accept;
             }
+            if (e.text == "a" && !root.open && (root.mode == HomeMode.shelf || root.mode == HomeMode.empty)) {
+                root.add-files();
+                return accept;
+            }
             if (e.text == "d" && !root.open && root.mode != HomeMode.waiting && (root.mode == HomeMode.shelf || root.notice-leads)) {
                 root.show-devices();
                 return accept;
@@ -402,18 +416,42 @@ export component Reader inherits Window {
         acted => { root.show-devices(); }
     }
 
+    // Nothing to read yet: the invitation to add the first comics and books.
+    if root.mode == HomeMode.empty: EmptyHome {
+        leads: root.notice-leads;
+        add-files => { root.add-files(); }
+        add-folder => { root.add-folder(); }
+        devices => { root.show-devices(); }
+    }
+
+    // With books, Add stays one tap away on a row above the deck.
+    if root.mode == HomeMode.shelf: AddRow {
+        y: 0px;
+        height: Theme.target;
+        add => { root.add-files(); }
+    }
+
     // Home: the deck and the shelf as one tall sheet that moves under the
     // window, and the one area that owns every touch on it.
     home-view := HomeView {
+        y: root.mode == HomeMode.shelf ? Theme.target : 0px;
+        height: root.height - self.y;
         mode: root.mode;
         front: root.front;
         comics: root.comics;
         books: root.books;
         reduce: root.reduce;
         covered: root.open || root.book-open || root.sheet || root.choosing || root.devices-open;
-        open-card(card, x, y, w, h) => { root.open-card(card, x, y, w, h); }
+        open-card(card, x, y, w, h) => { root.open-card(card, x, y + self.y, w, h); }
         ask(group, index) => { root.ask(group, index); }
         shelf-moved => { root.shelf-moved(); }
+    }
+
+    // A batch on its way in. The readers open over it.
+    if root.adding.shown: AddingPanel {
+        view: root.adding;
+        stop => { root.stop-adding(); }
+        close => { root.close-adding(); }
     }
 
     // Two saved places, when an item is opened. It is under the readers:
@@ -534,4 +572,7 @@ export component Reader inherits Window {
             root.end-question();
         }
     }
+
+    // Files are dragged over the window: it takes them anywhere.
+    if root.dropping: DropFrame { }
 }

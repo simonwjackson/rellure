@@ -4,9 +4,10 @@
 use super::*;
 use crate::Theme;
 
-/// A window 1060 px tall gives all of the rhythm's extra room, so the facts
-/// are 90 px and the cover 1060 - 90 - 150 = 820 px tall, 533 px wide.
-const TALL: u32 = 1060;
+/// A window 1108 px tall gives all of the rhythm's extra room, so the facts
+/// are 90 px, and under the 48 px Add row the cover is 1108 - 48 - 90 - 150
+/// = 820 px tall, 533 px wide.
+const TALL: u32 = 1108;
 const COVER_W: f32 = 533.;
 const PITCH: f32 = COVER_W + 10.;
 
@@ -57,7 +58,7 @@ impl Bench {
 }
 
 #[test]
-fn a_window_1060_px_tall_gives_the_cover_its_expected_size() {
+fn a_window_1108_px_tall_gives_the_cover_its_expected_size() {
     let bench = deck(8);
     bench.size(1707, TALL);
     assert!(near(bench.reader.get_deck_cover_w(), COVER_W));
@@ -177,7 +178,9 @@ fn the_facts_share_the_cover_edges_and_keep_320_px() {
     bench.size(608, 1344);
     assert!(near(bench.reader.get_facts_x(), 20.));
     assert!(near(bench.reader.get_facts_w(), 568.));
-    bench.size(1280, 480);
+    // 528 px: 480 px of home under the Add row, so the covers are too
+    // narrow for the facts and the row of eight is pinned.
+    bench.size(1280, 528);
     assert!(near(bench.reader.get_facts_x(), 20.));
     assert!(near(bench.reader.get_facts_w(), 320.));
     bench.lead_to(7);

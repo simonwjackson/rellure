@@ -8,7 +8,9 @@ pub mod gate;
 mod join;
 use crate::{
     api::{content_router, AppState},
+    ingest::space::Reserve,
     mirror::{self, fetch, origin::Origin},
+    upload::Uploads,
 };
 use anyhow::{ensure, Result};
 use axum::{body::Body, http::Request, Router};
@@ -123,9 +125,36 @@ async fn exchange(
                 }
             }
         }
+        Channel::Upload => upload(&mut stream, &bytes, &state).await?,
         Channel::Records => unreachable!(),
     }
     stream.send.shutdown().await?;
+    Ok(())
+}
+
+/// A member adds one file. Only a library that takes changes keeps it.
+async fn upload(stream: &mut Stream, header: &[u8], state: &AppState) -> Result<()> {
+    use comics_rpc::upload::{UploadOutcome, UploadRequest, UploadSkip, MAX_UPLOAD_HEADER};
+    ensure!(
+        header.len() <= MAX_UPLOAD_HEADER as usize,
+        "oversized upload header"
+    );
+    let request: UploadRequest = serde_json::from_slice(header)?;
+    let outcome = match state.mutations_enabled {
+        true => {
+            let uploads = Uploads::new(&state.library_locations, Reserve::default());
+            uploads.receive(&request, &mut stream.recv).await?
+        }
+        false => UploadOutcome::Skipped {
+            reason: UploadSkip::Failed,
+        },
+    };
+    if matches!(outcome, UploadOutcome::Added { .. }) {
+        let _ = state.rescan_tx.try_send(());
+    }
+    let reply = serde_json::to_vec(&outcome)?;
+    stream.send.write_u32(reply.len().try_into()?).await?;
+    stream.send.write_all(&reply).await?;
     Ok(())
 }
 

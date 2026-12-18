@@ -9,7 +9,7 @@ cd rellure
 
 ## Run from a checkout
 
-Use the [one-computer setup](install.md#start-your-library) with `.#comics-server` and `.#reader-native` in place of the GitHub flake references.
+Run `nix run .#reader-native`. It starts the library from the same checkout.
 
 ## Build a package
 

@@ -140,7 +140,7 @@ impl InMemoryHolder {
                             let url = String::from_utf8(body).unwrap();
                             content(&mut stream, &config, &url).await
                         }
-                        Channel::Records => {}
+                        Channel::Records | Channel::Upload => {}
                     }
                 });
             }

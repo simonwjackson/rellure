@@ -69,6 +69,12 @@ struct Inner {
     first: Option<Box<dyn FnOnce()>>,
     /// Runs when the library says this device is not in the group.
     outside: Option<Rc<dyn Fn()>>,
+    /// This device starts its own library and lets itself in: until the
+    /// library first answers, home says only that it is setting up.
+    setting_up: bool,
+    /// The library holds new files: read the whole catalog again once no
+    /// reader covers home.
+    reload: bool,
 }
 
 pub struct Shelf {
@@ -131,6 +137,25 @@ impl Shelf {
     /// device is not in the group. The group's glue takes home from there.
     pub fn on_outside(&self, outside: impl Fn() + 'static) {
         self.inner.borrow_mut().outside = Some(Rc::new(outside));
+    }
+
+    /// This device starts its own library: say only that it is setting up
+    /// until the library first answers.
+    pub fn set_up_locally(&self) {
+        self.inner.borrow_mut().setting_up = true;
+    }
+
+    /// The library holds new files: show the whole catalog again, now or
+    /// when the reader that covers home closes.
+    pub fn reload(&self) {
+        let covered = match self.reader.upgrade() {
+            Some(reader) => reader.get_open() || reader.get_book_open(),
+            None => true,
+        };
+        self.inner.borrow_mut().reload = covered;
+        if !covered {
+            self.ask();
+        }
     }
 
     /// Ask the library for the catalog: at the start, again after a
@@ -220,7 +245,9 @@ impl Shelf {
     /// The reader that covered home closed: a reread that waited for it is
     /// asked now.
     pub fn uncovered(&self) {
-        if self.inner.borrow().reread {
+        if std::mem::take(&mut self.inner.borrow_mut().reload) {
+            self.ask();
+        } else if self.inner.borrow().reread {
             self.refresh();
         }
     }
@@ -352,6 +379,11 @@ impl Shelf {
         let Some(reader) = self.reader.upgrade() else {
             return;
         };
+        let local = home::setting_up();
+        let (words, leads) = match self.inner.borrow().setting_up {
+            true => (&local, false),
+            false => (words, leads),
+        };
         let lines: Vec<SharedString> = words.lines.iter().map(Into::into).collect();
         reader.set_notice(Words {
             title: (&words.title).into(),
@@ -480,6 +512,12 @@ impl Shelf {
             (Some(_), _) if shown => {}
             (Some(words), _) => self.say(&words, leads),
             (None, Home::Shelf(view)) => self.show_shelf(&reader, view),
+            (None, Home::Empty { .. }) if shown => {}
+            (None, Home::Empty { .. }) => {
+                self.inner.borrow_mut().setting_up = false;
+                reader.set_notice_leads(leads);
+                reader.set_mode(HomeMode::Empty);
+            }
             (None, Home::NotJoined) => {
                 let outside = self.inner.borrow().outside.clone();
                 if let Some(outside) = outside {
@@ -502,6 +540,7 @@ impl Shelf {
             }
             inner.view = view;
             inner.shown = true;
+            inner.setting_up = false;
             inner.first.take()
         };
         reader.set_lead(0);

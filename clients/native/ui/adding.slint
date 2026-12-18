@@ -1,0 +1,388 @@
+// Adding comics and books: the empty home that invites the first ones,
+// the Add that stays on home after, the frame files are dropped into, and
+// the panel that follows a batch. They draw and report taps; Rust adds.
+import { Theme } from "theme.slint";
+import { AddingView } from "models.slint";
+import { MothArt, BookMark, FocusRing, Warm } from "art.slint";
+
+// A control that answers the pointer and the keyboard: Return or Space
+// acts while it has focus, and only keyboard focus shows the ring.
+component Pressable inherits FocusScope {
+    in property <length> radius: 10px;
+    out property <bool> hover: touch.has-hover;
+    out property <bool> down: touch.pressed;
+    property <bool> keyed;
+    callback acted();
+    // A tap acts without taking focus from the window's keys.
+    focus-on-click: false;
+    focus-gained(reason) => {
+        self.keyed = reason == FocusReason.tab-navigation || reason == FocusReason.programmatic;
+    }
+    focus-lost(reason) => {
+        self.keyed = false;
+    }
+    key-pressed(e) => {
+        if (e.text == Key.Return || e.text == " ") {
+            root.acted();
+            return accept;
+        }
+        return reject;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.keyed = false;
+            root.acted();
+        }
+    }
+    @children
+    if root.keyed && root.has-focus: FocusRing {
+        radius: root.radius;
+        width: root.width + 8px;
+        height: root.height + 8px;
+    }
+}
+
+// The one inviting control: cream, with the pink book the moth carries.
+export component AddButton inherits Pressable {
+    in property <string> label: "Add comics or books";
+    height: 52px;
+    width: 52px + words.preferred-width + 24px;
+    Rectangle {
+        y: root.down ? 1px : 0px;
+        height: root.height;
+        border-radius: root.radius;
+        background: root.down ? Warm.cream-pressed : root.hover ? Warm.cream-hover : Warm.cream;
+        BookMark {
+            x: 18px;
+            y: (parent.height - 22px) / 2;
+            width: 24px;
+            height: 22px;
+        }
+        words := Text {
+            x: 52px;
+            height: parent.height;
+            text: root.label;
+            color: Theme.black;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// A quiet word that acts, as home's More does.
+export component QuietLink inherits Pressable {
+    in property <string> label;
+    in property <color> ink: Theme.paper;
+    height: Theme.target;
+    width: words.preferred-width + 2 * Theme.pad;
+    Rectangle {
+        x: 8px;
+        y: 4px;
+        width: parent.width - 16px;
+        height: parent.height - 8px;
+        border-radius: root.radius;
+        background: root.down ? Warm.pressed : root.hover ? Warm.hover : transparent;
+    }
+    words := Text {
+        x: Theme.pad;
+        height: root.height;
+        text: root.label;
+        color: root.ink;
+        font-weight: 500;
+        vertical-alignment: center;
+    }
+}
+
+// Home's Add once there are books: the pink book and one word, at the
+// right end of the row above the deck.
+export component AddRow inherits Rectangle {
+    callback add();
+    background: Theme.black;
+    link := Pressable {
+        x: root.width - self.width - Theme.pad + 8px;
+        width: Theme.pad + 22px + 10px + words.preferred-width + Theme.pad;
+        height: root.height;
+        acted => { root.add(); }
+        Rectangle {
+            x: 8px;
+            y: 4px;
+            width: parent.width - 16px;
+            height: parent.height - 8px;
+            border-radius: link.radius;
+            background: link.down ? Warm.pressed : link.hover ? Warm.hover : transparent;
+        }
+        BookMark {
+            x: Theme.pad;
+            y: (parent.height - 20px) / 2;
+            width: 22px;
+            height: 20px;
+        }
+        words := Text {
+            x: Theme.pad + 32px;
+            height: parent.height;
+            text: "Add";
+            color: Theme.paper;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// The empty home: the art, what to do, and the one way to do it.
+export component EmptyHome inherits Rectangle {
+    // True when Devices can be shown from here.
+    in property <bool> leads;
+    callback add-files();
+    callback add-folder();
+    callback devices();
+    // The art takes about a third of the height.
+    property <length> art-h: min(214px, max(72px, root.height * 0.32 - 20px));
+    VerticalLayout {
+        x: (root.width - self.width) / 2;
+        y: 0px;
+        width: min(root.width, 520px);
+        height: root.height;
+        // Devices sits above the art, never on it.
+        padding-top: root.leads ? Theme.target : 0px;
+        padding-left: Theme.pad;
+        padding-right: Theme.pad;
+        spacing: Theme.gap + Theme.gain-s;
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            MothArt {
+                width: root.art-h * 1.4;
+                height: root.art-h;
+            }
+        }
+        Text {
+            text: "Start your library";
+            color: Theme.paper;
+            font-size: Theme.heading;
+            font-weight: 700;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+        Text {
+            // Two even lines where they fit, so no word is left alone.
+            text: root.width >= 480px ? "Add CBZ, CBR, PDF or DRM-free EPUB files.\nRellure keeps a copy on this computer." : "Add CBZ, CBR, PDF or DRM-free EPUB files. Rellure keeps a copy on this computer.";
+            color: Theme.quiet;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+        Rectangle { height: Theme.gain-m; }
+        HorizontalLayout {
+            alignment: center;
+            add := AddButton {
+                acted => { root.add-files(); }
+            }
+        }
+        Text {
+            text: "Or drop them on this window.";
+            color: Theme.quiet;
+            font-size: Theme.small;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+        HorizontalLayout {
+            alignment: center;
+            QuietLink {
+                label: "Choose a folder";
+                ink: Theme.quiet;
+                acted => { root.add-folder(); }
+            }
+        }
+    }
+    if root.leads: QuietLink {
+        x: root.width - self.width - Theme.pad + 8px;
+        y: 0px;
+        label: "Devices";
+        acted => { root.devices(); }
+    }
+    public function focus-add() {
+        add.focus();
+    }
+}
+
+// Files are dragged over the window: the whole window takes them.
+export component DropFrame inherits Rectangle {
+    property <length> art-h: min(260px, max(72px, root.height * 0.36 - 20px));
+    background: Theme.black.transparentize(0.3);
+    Rectangle {
+        x: Theme.pad;
+        y: Theme.pad;
+        width: root.width - 2 * Theme.pad;
+        height: root.height - 2 * Theme.pad;
+        border-radius: 22px;
+        border-width: 2px;
+        border-color: Warm.cream;
+        background: Warm.sheet;
+    }
+    VerticalLayout {
+        x: (root.width - self.width) / 2;
+        y: 0px;
+        width: min(root.width - 2 * Theme.pad, 520px);
+        height: root.height;
+        padding: Theme.pad;
+        spacing: Theme.gap + Theme.gain-s;
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            MothArt {
+                width: root.art-h * 1.4;
+                height: root.art-h;
+            }
+        }
+        Text {
+            text: "Drop to add them";
+            color: Theme.paper;
+            font-size: Theme.heading;
+            font-weight: 700;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: "Rellure copies them into your library.";
+            color: Theme.quiet;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+// A batch on its way in, then what came of it. It rests on the window's
+// bottom edge like a sheet, with no veil: home stays live above it and
+// new covers show as they arrive.
+export component AddingPanel inherits Rectangle {
+    in property <AddingView> view;
+    callback stop();
+    callback close();
+    // Every skipped file, in a list that scrolls, in place of the first few.
+    property <bool> all;
+    // The skipped files that fit in about half the window (a row is about
+    // 80 px), at least one; Show all lists the rest.
+    property <int> fit: self.all ? self.view.skips.length : max(1, floor((self.height * 0.5 - 120px) / 80px));
+    property <int> more: max(0, self.view.skips.length - self.fit);
+    property <length> panel-w: min(self.width, 560px);
+    property <length> most-h: self.height - 2 * Theme.target;
+    property <length> panel-h: min(self.most-h, body.preferred-height);
+    changed view => {
+        if (!self.view.done) {
+            self.all = false;
+        }
+    }
+    // The panel takes the taps on it, not home under it.
+    TouchArea {
+        x: panel.x;
+        y: panel.y;
+        width: panel.width;
+        height: panel.height;
+    }
+    panel := Rectangle {
+        x: (root.width - root.panel-w) / 2;
+        y: root.height - root.panel-h;
+        width: root.panel-w;
+        height: root.panel-h + 40px;
+        border-radius: 22px;
+        background: Warm.sheet;
+    }
+    Flickable {
+        x: panel.x;
+        y: panel.y;
+        width: root.panel-w;
+        height: root.panel-h;
+        viewport-height: body.preferred-height;
+        interactive: root.all;
+        body := VerticalLayout {
+            width: root.panel-w;
+            padding-left: Theme.pad;
+            padding-right: Theme.pad;
+            padding-top: 8px + Theme.gain-s;
+            padding-bottom: 14px + Theme.gain-m;
+            spacing: 0px;
+            // The title row: the count, and the one word that acts.
+            HorizontalLayout {
+                height: Theme.target + Theme.gain-s;
+                spacing: Theme.gap;
+                Text {
+                    text: (root.view.done ? "Added " : "Adding ") + root.view.count + " of " + root.view.total;
+                    color: Theme.paper;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                QuietLink {
+                    label: root.view.done ? "Close" : "Stop";
+                    acted => {
+                        if (root.view.done) {
+                            root.close();
+                        } else {
+                            root.stop();
+                        }
+                    }
+                }
+            }
+            if !root.view.done: Text {
+                text: root.view.file;
+                color: Theme.quiet;
+                font-size: Theme.small;
+                overflow: elide;
+            }
+            if !root.view.done: Rectangle { height: Theme.gap + Theme.gain-s; }
+            if !root.view.done: Rectangle {
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.line;
+                Rectangle {
+                    x: 0px;
+                    width: parent.width * root.view.count / max(1, root.view.total);
+                    height: 4px;
+                    border-radius: 2px;
+                    background: Theme.accent;
+                }
+            }
+            if root.view.done && root.view.skips.length > 0: Rectangle {
+                height: 1px;
+                background: Theme.line;
+            }
+            for skip[i] in root.view.done ? root.view.skips : []: Rectangle {
+                height: i < root.fit ? row.preferred-height : 0px;
+                visible: i < root.fit;
+                row := VerticalLayout {
+                    width: parent.width;
+                    padding-top: 10px + Theme.gain-s;
+                    padding-bottom: 10px + Theme.gain-s;
+                    spacing: 2px;
+                    // A file name may have no spaces, so it breaks
+                    // anywhere, on two lines at most.
+                    Text {
+                        text: skip.name;
+                        color: Theme.paper;
+                        wrap: char-wrap;
+                        overflow: elide;
+                        max-height: 46px;
+                    }
+                    Text {
+                        text: skip.reason;
+                        color: Theme.quiet;
+                        font-size: Theme.small;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            if root.view.done && root.more > 0: HorizontalLayout {
+                height: Theme.target;
+                Text {
+                    text: "Skipped " + root.more + " more";
+                    color: Theme.quiet;
+                    font-size: Theme.small;
+                    vertical-alignment: center;
+                }
+                QuietLink {
+                    label: "Show all";
+                    acted => { root.all = true; }
+                }
+            }
+        }
+    }
+}
