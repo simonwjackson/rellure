@@ -102,12 +102,12 @@ fn run(display: usize, reader: slint::Weak<Reader>) -> Result<(), Box<dyn std::e
 }
 
 /// The offers the compositor announced, with the types each can give, and
-/// the one held over the window.
+/// the one held over the window, with whether it carries files.
 struct Drops {
     connection: Connection,
     reader: slint::Weak<Reader>,
     offers: Vec<(WlDataOffer, Vec<String>)>,
-    held: Option<WlDataOffer>,
+    held: Option<(WlDataOffer, bool)>,
 }
 
 impl Drops {
@@ -165,25 +165,28 @@ impl Dispatch<WlDataDevice, ()> for Drops {
                     .offers
                     .iter()
                     .any(|(known, types)| *known == offer && types.iter().any(|t| t == URI_LIST));
-                if files {
-                    offer.accept(serial, Some(URI_LIST.into()));
-                    offer.set_actions(DndAction::Copy, DndAction::Copy);
-                    drops.held = Some(offer);
-                    drops.dropping(true);
-                } else {
-                    offer.accept(serial, None);
+                match files {
+                    true => {
+                        offer.accept(serial, Some(URI_LIST.into()));
+                        offer.set_actions(DndAction::Copy, DndAction::Copy);
+                    }
+                    false => offer.accept(serial, None),
                 }
+                drops.dropping(files);
+                drops.held = Some((offer, files));
             }
             wl_data_device::Event::Leave => {
-                if let Some(offer) = drops.held.take() {
+                if let Some((offer, _)) = drops.held.take() {
                     drops.forget(&offer);
                 }
                 drops.dropping(false);
             }
             wl_data_device::Event::Drop => {
-                if let Some(offer) = drops.held.take() {
-                    if let Err(error) = drops.take(&offer) {
-                        tracing::warn!(%error, "could not read the dropped files");
+                if let Some((offer, files)) = drops.held.take() {
+                    if files {
+                        if let Err(error) = drops.take(&offer) {
+                            tracing::warn!(%error, "could not read the dropped files");
+                        }
                     }
                     drops.forget(&offer);
                 }
