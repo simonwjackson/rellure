@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Run inside the Nix payload build only. Make the programs in DIR portable:
+# copy every shared library they need, at any depth, from the store paths
+# listed in CLOSURE into DIR, point each ELF at DIR, use the system loader,
+# and remove every store path left in them. The system supplies glibc and
+# libgcc, as it does for the reader.
+#
+# Usage: bundle-libs DIR CLOSURE LOADER
+set -euo pipefail
+dir=$1 closure=$2 loader=$3
+# The system's own libraries: never copied.
+system='^(ld-linux.*|libc|libm|libmvec|libpthread|libdl|librt|libutil|libresolv|libanl|libgcc_s)\.so'
+
+search=()
+while read -r path; do
+    if [[ -d $path/lib ]]; then search+=("$path/lib"); fi
+done <"$closure"
+
+find_lib() {
+    local name=$1 candidate
+    for candidate in "${search[@]}"; do
+        if [[ -e $candidate/$name ]]; then
+            echo "$candidate/$name"
+            return 0
+        fi
+    done
+    echo "bundle-libs: no $name in the closure" >&2
+    return 1
+}
+
+queue=()
+for file in "$dir"/*; do queue+=("$file"); done
+while ((${#queue[@]})); do
+    file=${queue[0]}
+    queue=("${queue[@]:1}")
+    for needed in $(patchelf --print-needed "$file"); do
+        if [[ $needed =~ $system || -e $dir/$needed ]]; then continue; fi
+        source=$(find_lib "$needed")
+        install -m755 "$(readlink -f "$source")" "$dir/$needed"
+        queue+=("$dir/$needed")
+    done
+done
+
+for file in "$dir"/*; do
+    # shellcheck disable=SC2016 # $ORIGIN is for the loader, not the shell.
+    patchelf --set-rpath '$ORIGIN' "$file"
+    if patchelf --print-interpreter "$file" >/dev/null 2>&1; then
+        patchelf --set-interpreter "$loader" "$file"
+    fi
+done
+# Paths compiled into the libraries (data folders, other libraries) would
+# keep the store alive and point nowhere on another computer.
+nuke-refs "$dir"/*

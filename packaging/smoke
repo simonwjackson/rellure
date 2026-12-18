@@ -17,16 +17,66 @@ for _ in {1..100}; do
     sleep 0.1
 done
 test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
-launch() {
+
+# The fixture has no files or network. A live Slint event loop shows the
+# empty home, then stays open until timeout ends it.
+fixture() {
     local log="$1" status=0
     shift
     timeout -k 5s 12s "$@" --fixture /tmp home@empty >"$log" 2>&1 || status=$?
     cat "$log"
-    # The fixture has no files or network. A live Slint event loop emits
-    # the empty-library notice, then stays open until timeout ends it.
     test "$status" = 124
-    grep -q '^trace home notice ' "$log"
+    grep -q '^trace home empty ' "$log"
 }
+
+# A first start with no library: the reader starts the one it ships with,
+# lets itself in, adds the comic it is given and shows it on home. Each run
+# gets a new data folder, so nothing is left from another.
+first_start() {
+    local log="$1" found=1 pid
+    shift
+    setsid "$@" >"$log" 2>&1 &
+    pid=$!
+    for _ in {1..180}; do
+        if grep -q '^trace home shelf ' "$log"; then found=0; break; fi
+        if ! kill -0 "$pid" 2>/dev/null; then break; fi
+        sleep 1
+    done
+    # The whole session: the reader, and the library it started.
+    kill -INT -- "-$pid" 2>/dev/null || true
+    wait "$pid" || true
+    for _ in {1..30}; do
+        (exec 3<>/dev/tcp/127.0.0.1/4288) 2>/dev/null || break
+        sleep 1
+    done
+    cat "$log"
+    return "$found"
+}
+
+# A comic of one page, written by Python's standard library alone.
+comic() {
+    python3 - "$1" <<'EOF'
+import struct, sys, zipfile, zlib
+def chunk(kind, data):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+width, height = 60, 90
+rows = b"".join(b"\0" + b"\xf5\x9d\x6b" * width for _ in range(height))
+png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)) \
+    + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+with zipfile.ZipFile(sys.argv[1], "w") as archive:
+    archive.writestr("001.png", png)
+EOF
+}
+
 chmod +x dist/*.AppImage
-launch appimage.log dist/*.AppImage --appimage-extract-and-run
-launch flatpak.log flatpak run --user --env=READER_TRACE=1 --env=LIBGL_ALWAYS_SOFTWARE=1 "$id"
+fixture appimage.log dist/*.AppImage --appimage-extract-and-run
+fixture flatpak.log flatpak run --user --env=READER_TRACE=1 --env=LIBGL_ALWAYS_SOFTWARE=1 "$id"
+
+books=$(mktemp -d -p "$HOME")
+comic "$books/Smoke Test.cbz"
+data=$(mktemp -d)
+first_start appimage-first.log env XDG_DATA_HOME="$data" \
+    dist/*.AppImage --appimage-extract-and-run "$books/Smoke Test.cbz"
+# The Flatpak keeps its data in its own folder, new on this runner.
+first_start flatpak-first.log flatpak run --user --env=READER_TRACE=1 --env=LIBGL_ALWAYS_SOFTWARE=1 \
+    --filesystem="$books:ro" "$id" "$books/Smoke Test.cbz"

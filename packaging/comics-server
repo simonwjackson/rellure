@@ -1,0 +1,10 @@
+#!/bin/sh
+# The library the reader starts when it has no other. The programs it runs
+# are bundled beside it; the system supplies glibc and the fonts setup.
+set -eu
+lib=$(dirname "$(readlink -f "$0")")/../lib/rellure
+export PDFTOPPM="$lib/pdftoppm" PDFINFO="$lib/pdfinfo"
+if [ -z "${FONTCONFIG_FILE:-}" ] && [ -e /etc/fonts/fonts.conf ]; then
+    export FONTCONFIG_FILE=/etc/fonts/fonts.conf
+fi
+exec "$lib/comics-server" "$@"

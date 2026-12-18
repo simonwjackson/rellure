@@ -41,7 +41,7 @@
         };
         inherit (servicePackages) comics-server comics;
         nativePackages = nixpkgs.lib.optionalAttrs pkgs.stdenv.isLinux {
-          reader-native = import ./nix/reader-native.nix { inherit pkgs proseql; };
+          reader-native = import ./nix/reader-native.nix { inherit pkgs proseql comics-server; };
         };
         projectChecks = import ./nix/checks.nix {
           inherit nativePackages;
@@ -67,7 +67,7 @@
       in
       {
         packages = nativePackages // nixpkgs.lib.optionalAttrs pkgs.stdenv.isLinux
-          (import ./nix/portable.nix { inherit pkgs; reader = nativePackages.reader-native; }) // {
+          (import ./nix/portable.nix { inherit pkgs; reader = nativePackages.reader-native; server = servicePackages.comics-server; }) // {
           inherit (servicePackages) comics-server-panels comics-panels;
           inherit
             comics-web
