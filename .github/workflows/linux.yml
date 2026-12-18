@@ -1,8 +1,16 @@
 name: Linux packages
 on:
   pull_request:
+    # The packages use assets/mark.svg, so don't ignore the whole directory.
+    paths-ignore: &documentation
+      - '**/*.md'
+      - 'docs/**'
+      - 'assets/masthead.svg'
+      - 'assets/badge-*.svg'
+      - 'assets/[0-9]-*.png'
   push:
     branches: [main]
+    paths-ignore: *documentation
   workflow_dispatch:
   release:
     types: [published]
