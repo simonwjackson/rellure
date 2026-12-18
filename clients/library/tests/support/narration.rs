@@ -172,7 +172,7 @@ fn serve(
                 let reply = match request.channel {
                     Channel::Rpc => rpc(&state, how, &seen, &body).await,
                     Channel::Content => content(&state, how, &seen, &body),
-                    Channel::Records => return,
+                    Channel::Records | Channel::Upload => return,
                 };
                 let Some(reply) = reply else {
                     return std::future::pending().await;

@@ -25,6 +25,8 @@ pub enum Channel {
     Rpc = 1,
     Content = 2,
     Records = 3,
+    /// A member adds a file to a library (`comics_rpc::upload`).
+    Upload = 4,
 }
 /// A commit-time guard over a blocker key's heads and the current members.
 type Blocks = Box<dyn Fn(&[Record], &[NodeId]) -> bool + Send>;
@@ -765,7 +767,10 @@ impl Hub {
                 1 => Channel::Rpc,
                 2 => Channel::Content,
                 3 => Channel::Records,
-                _ => return Err(invalid()),
+                4 => Channel::Upload,
+                // A newer peer's channel: drop the stream unanswered and
+                // keep the session, so one new feature never cuts a link.
+                _ => continue,
             };
             self.incoming
                 .send(Incoming {

@@ -115,7 +115,7 @@ fn serve_other(node: Arc<Node>, state: Arc<AppState>) -> JoinHandle<()> {
                         }
                         let _ = stream.send.shutdown().await;
                     }
-                    Channel::Records => {}
+                    Channel::Records | Channel::Upload => {}
                 }
             });
         }

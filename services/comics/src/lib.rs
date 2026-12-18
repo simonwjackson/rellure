@@ -16,4 +16,5 @@ pub mod position;
 pub mod rpc;
 pub mod scan;
 pub mod storage;
+pub mod upload;
 pub mod watcher;
