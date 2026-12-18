@@ -29,13 +29,25 @@ fixture() {
     grep -q '^trace home empty ' "$log"
 }
 
+# The library the packages carry runs on this system: its programs and
+# every library they load.
+bundled() {
+    local dir image
+    dir=$(mktemp -d)
+    image=$(readlink -f dist/*.AppImage)
+    (cd "$dir" && "$image" --appimage-extract >/dev/null)
+    "$dir/squashfs-root/usr/bin/comics-server" --help >/dev/null
+    "$dir/squashfs-root/usr/lib/rellure/pdfinfo" -v
+    "$dir/squashfs-root/usr/lib/rellure/pdftoppm" -v
+}
+
 # A first start with no library: the reader starts the one it ships with,
 # lets itself in, adds the comic it is given and shows it on home. Each run
 # gets a new data folder, so nothing is left from another.
 first_start() {
     local log="$1" found=1 pid
     shift
-    setsid "$@" >"$log" 2>&1 &
+    READER_LOG=info setsid "$@" >"$log" 2>&1 &
     pid=$!
     for _ in {1..180}; do
         if grep -q '^trace home shelf ' "$log"; then found=0; break; fi
@@ -44,12 +56,18 @@ first_start() {
     done
     # The whole session: the reader, and the library it started.
     kill -INT -- "-$pid" 2>/dev/null || true
+    for _ in {1..15}; do
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 1
+    done
+    kill -KILL -- "-$pid" 2>/dev/null || true
     wait "$pid" || true
     for _ in {1..30}; do
         (exec 3<>/dev/tcp/127.0.0.1/4288) 2>/dev/null || break
         sleep 1
     done
-    cat "$log"
+    grep -v '^trace ' "$log" | tail -60
+    grep '^trace home ' "$log" | cut -c1-100 | uniq
     return "$found"
 }
 
@@ -72,11 +90,12 @@ chmod +x dist/*.AppImage
 fixture appimage.log dist/*.AppImage --appimage-extract-and-run
 fixture flatpak.log flatpak run --user --env=READER_TRACE=1 --env=LIBGL_ALWAYS_SOFTWARE=1 "$id"
 
+bundled
 books=$(mktemp -d -p "$HOME")
 comic "$books/Smoke Test.cbz"
 data=$(mktemp -d)
 first_start appimage-first.log env XDG_DATA_HOME="$data" \
     dist/*.AppImage --appimage-extract-and-run "$books/Smoke Test.cbz"
 # The Flatpak keeps its data in its own folder, new on this runner.
-first_start flatpak-first.log flatpak run --user --env=READER_TRACE=1 --env=LIBGL_ALWAYS_SOFTWARE=1 \
+first_start flatpak-first.log flatpak run --user --env=READER_TRACE=1 --env=READER_LOG=info --env=LIBGL_ALWAYS_SOFTWARE=1 \
     --filesystem="$books:ro" "$id" "$books/Smoke Test.cbz"
