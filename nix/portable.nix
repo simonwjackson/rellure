@@ -47,8 +47,12 @@ let
     install -m755 ${../packaging/rellure} "$out/bin/rellure"
     library="$out/lib/rellure"
     install -Dm755 ${server}/bin/.comics-server-wrapped "$library/comics-server"
-    install -m755 ${pdf}/bin/pdftoppm ${pdf}/bin/pdfinfo "$library/"
     bash ${../packaging/bundle-libs} "$library" ${closure}/store-paths ${platform.loader}
+    # The PDF tools bring their own glibc, run through its loader.
+    install -Dm755 -t "$library/pdf" ${pdf}/bin/pdftoppm ${pdf}/bin/pdfinfo
+    bash ${../packaging/bundle-libs} "$library/pdf" ${closure}/store-paths ${platform.loader} --own-libc
+    install -m755 ${../packaging/pdf-tool} "$library/pdftoppm"
+    install -m755 ${../packaging/pdf-tool} "$library/pdfinfo"
     install -m755 ${../packaging/comics-server} "$out/bin/comics-server"
     mkdir -p "$out/share/rellure/fonts" "$out/share/licenses/rellure"
     cp -L ${reader.fonts}/*.ttf "$out/share/rellure/fonts/"

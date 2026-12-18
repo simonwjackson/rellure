@@ -5,11 +5,16 @@
 # and remove every store path left in them. The system supplies glibc and
 # libgcc, as it does for the reader.
 #
-# Usage: bundle-libs DIR CLOSURE LOADER
+# With --own-libc, glibc and libgcc are copied too, loader included, for
+# programs whose libraries need a newer C library than the system has;
+# run those through the copied loader (see packaging/pdf-tool).
+#
+# Usage: bundle-libs DIR CLOSURE LOADER [--own-libc]
 set -euo pipefail
-dir=$1 closure=$2 loader=$3
-# The system's own libraries: never copied.
+dir=$1 closure=$2 loader=$3 own=${4:-}
+# The system's own libraries: never copied, unless the programs bring their own.
 system='^(ld-linux.*|libc|libm|libmvec|libpthread|libdl|librt|libutil|libresolv|libanl|libgcc_s)\.so'
+if [[ $own == --own-libc ]]; then system='^$'; fi
 
 search=()
 while read -r path; do
@@ -42,6 +47,8 @@ while ((${#queue[@]})); do
 done
 
 for file in "$dir"/*; do
+    # The loader itself has no interpreter or run path to set.
+    if [[ $(basename "$file") == ld-linux* ]]; then continue; fi
     # shellcheck disable=SC2016 # $ORIGIN is for the loader, not the shell.
     patchelf --set-rpath '$ORIGIN' "$file"
     if patchelf --print-interpreter "$file" >/dev/null 2>&1; then

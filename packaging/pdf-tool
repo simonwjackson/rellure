@@ -1,0 +1,9 @@
+#!/bin/sh
+# Run a bundled PDF tool (named by this script's name) with the C library
+# it was built with: poppler needs a newer glibc than some systems have.
+set -eu
+here=$(dirname "$(readlink -f "$0")")
+tool=$(basename "$0")
+# One loader: ld-linux-x86-64.so.2 or ld-linux-aarch64.so.1.
+for loader in "$here"/pdf/ld-linux-*; do :; done
+exec "$loader" --library-path "$here/pdf" "$here/pdf/$tool" "$@"
