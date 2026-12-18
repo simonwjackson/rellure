@@ -66,7 +66,8 @@
         };
       in
       {
-        packages = nativePackages // {
+        packages = nativePackages // nixpkgs.lib.optionalAttrs pkgs.stdenv.isLinux
+          (import ./nix/portable.nix { inherit pkgs; reader = nativePackages.reader-native; }) // {
           inherit (servicePackages) comics-server-panels comics-panels;
           inherit
             comics-web

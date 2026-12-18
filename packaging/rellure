@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+bin=$(dirname "$(readlink -f "$0")")
+export SLINT_BACKEND=winit-femtovg
+export SLINT_DEFAULT_FONT="$bin/../share/rellure/fonts"
+if [ -x /usr/bin/mpv ]; then
+    export READER_MPV=/usr/bin/mpv
+fi
+exec "$bin/rellure-bin" "$@"

@@ -12,7 +12,8 @@ let
 in
 pkgs.rustPlatform.buildRustPackage {
   pname = "reader-native";
-  version = "0.1.0";
+  version = (builtins.fromTOML (builtins.readFile ../clients/native/Cargo.toml)).package.version;
+  passthru = { inherit fonts; };
   src = import ./rust-source.nix { inherit pkgs proseql; };
   cargoLock.lockFile = ../Cargo.lock;
   cargoBuildFlags = [ "-p" "reader-native" ];

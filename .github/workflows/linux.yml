@@ -1,0 +1,99 @@
+name: Linux packages
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+env:
+  EXPECTED_SOURCE_SHA: ${{ github.sha }}
+  RELEASE_TAG: ${{ github.event.release.tag_name }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'release' && github.ref || github.sha }}
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            cores = 4
+      - name: Build both formats from the same reader
+        run: |
+          packaging/check-source
+          timeout 90m nix build --no-update-lock-file -L .#appimage .#flatpak
+          mkdir dist
+          cp -L result*/*.{AppImage,flatpak} dist/
+          packaging/check-source dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-${{ matrix.runner }}
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+
+  smoke:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'release' && github.ref || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages-${{ matrix.runner }}
+          path: dist
+      - name: Open both packages on a clean Wayland desktop without Nix
+        run: |
+          packaging/check-source dist
+          timeout 3m sudo apt-get update
+          timeout 5m sudo apt-get install -y flatpak weston libegl1 libgl1-mesa-dri dbus-daemon
+          timeout 10m dbus-run-session -- packaging/smoke
+
+  publish:
+    if: github.event_name == 'release'
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: dist
+      - name: Attach only the tested release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          packaging/check-source dist x86_64 aarch64
+          cd dist
+          sha256sum Rellure-*.AppImage Rellure-*.flatpak > SHA256SUMS
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_TAG" --jq .sha)" = "$EXPECTED_SOURCE_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          timeout 5m gh release upload "$RELEASE_TAG" Rellure-*.AppImage Rellure-*.flatpak SHA256SUMS

@@ -1,0 +1,4 @@
+[Application]
+name=io.github.simonwjackson.Rellure
+runtime=org.freedesktop.Platform/@ARCH@/25.08
+sdk=org.freedesktop.Sdk/@ARCH@/25.08
