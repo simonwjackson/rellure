@@ -1,22 +1,10 @@
 # Read on one computer
 
-Rellure runs two programs on your Linux desktop. The library scans your folders and the reader opens your books. You run both on the same computer.
+Rellure sets up its own library the first time you open it. You add your comics and books from the app, and Rellure remembers where you stop. You don't need a terminal or a pairing code.
 
-## Start your library
+## Get Rellure
 
-Use [Nix](https://nixos.org/download/) with flakes enabled. Replace the example folders with your own, or put a comic in `~/Comics` or an EPUB in `~/Books`.
-
-```sh
-mkdir -p ~/Comics ~/Books
-nix run github:simonwjackson/rellure#comics-server -- \
-  --root ~/Comics --epub-root ~/Books
-```
-
-Leave this terminal open. The library listens on `127.0.0.1:4288` by default.
-
-## Open the reader
-
-Choose one of the options below on the same Wayland desktop. The AppImage and Flatpak include the reader only. All three options use the library you just started.
+Choose one of the options below for a Wayland desktop on x86-64 or ARM64. Each one includes the library.
 
 ### Downloads
 
@@ -31,7 +19,7 @@ Extract the archive and open a terminal in that folder. It contains both formats
 
 ### AppImage
 
-Run these commands in the folder you [extracted](#downloads). The AppImage needs glibc 2.39 or newer, xkbcommon and OpenGL.
+The AppImage needs glibc 2.39 or newer, xkbcommon and OpenGL.
 
 ```sh
 chmod +x Rellure-*.AppImage
@@ -42,7 +30,7 @@ If you don't have FUSE, use `./Rellure-*.AppImage --appimage-extract-and-run`.
 
 ### Flatpak
 
-[Set up Flathub](https://flathub.org/setup) and run these commands in the folder you [extracted](#downloads). Flatpak stores its data separately, so it asks for its own code even if you've used another format.
+[Set up Flathub](https://flathub.org/setup) first.
 
 ```sh
 flatpak install --user ./Rellure-*.flatpak
@@ -51,23 +39,23 @@ flatpak run io.github.simonwjackson.Rellure
 
 ### Nix
 
-Open a second terminal and run the reader directly:
+With [Nix](https://nixos.org/download/) and flakes enabled, run:
 
 ```sh
 nix run github:simonwjackson/rellure#reader-native
 ```
 
-## Open your first book
+## Add your comics and books
 
-The first time you open the reader, it shows a six-digit code. This connects the reader to your local library. Open another terminal on the same computer and replace `482913` with your code:
+Select **Add comics or books** and choose CBZ, CBR, PDF or DRM-free EPUB files. To add everything in a folder, select **Choose a folder**. You can also drop files and folders on the window, or open a file with Rellure from your file manager.
 
-```sh
-nix run github:simonwjackson/rellure#comics-server -- admit 482913
-```
+Rellure copies each file into its library and shows it on home. If it can't add a file, it names the file and says why. Your library is in `~/.local/share/rellure/library`. The Flatpak keeps it in `~/.var/app/io.github.simonwjackson.Rellure/data/rellure/library`.
 
-Select a cover to start reading. The next time you start the library and open the same reader, Rellure remembers your place.
+Select a cover to start reading. Rellure remembers your place the next time you open it.
 
-To keep a book available when the library isn't running, hold its cover and turn on **Keep on this device**. Wait for the download to finish before you close the library.
+## Use a library you already run
+
+If a library already answers at `127.0.0.1:4288`, or `READER_SERVER` names one, Rellure uses that library instead of starting its own. It then shows a six-digit code once, as another device would. See [pair another reader](devices.md#pair-another-reader).
 
 ## Narration samples
 
