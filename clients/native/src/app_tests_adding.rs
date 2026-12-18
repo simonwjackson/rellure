@@ -113,3 +113,51 @@ fn stop_sends_nothing_more() {
     };
     assert!(catalog.items.len() <= 1, "nothing after the stop is added");
 }
+
+/// A library that does not answer the first upload, as one still starting
+/// on this computer does not.
+struct InMemoryStarting {
+    inner: InMemoryLibrary,
+    misses: std::sync::atomic::AtomicU32,
+}
+
+impl Library for InMemoryStarting {
+    pass_on!(self => self.inner; catalog, manifest, page, contents, chapter, narration, progress,
+        save, resolve, keep, preferences, set_preferences, devices, rename, admit, remove,
+        content_place);
+    fn add(&self, path: &std::path::Path) -> Reply<Added> {
+        use std::sync::atomic::Ordering;
+        if self.misses.fetch_sub(1, Ordering::SeqCst) > 0 {
+            let (tx, reply) = Reply::channel();
+            let _ = tx.send(Err(Failure::Unreachable {
+                server: "your library".into(),
+            }));
+            return reply;
+        }
+        self.inner.add(path)
+    }
+}
+
+#[test]
+fn a_library_that_is_still_starting_gets_the_file_a_moment_later() {
+    let library = InMemoryStarting {
+        inner: InMemoryLibrary::new(Seed::default(), Behavior::default()),
+        misses: 1.into(),
+    };
+    let bench = started(Arc::new(library));
+    bench.until("home invites the first books", |r| {
+        r.get_mode() == HomeMode::Empty
+    });
+    bench.app.add(files(&["Kelp Street 7.cbz"]));
+    for _ in 0..400 {
+        if bench.reader.get_adding().done {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(15));
+        run(1);
+    }
+    let view = bench.reader.get_adding();
+    assert!(view.done, "the file was sent again after the retry wait");
+    assert_eq!((view.count, view.total), (1, 1));
+    assert!(skipped(&bench.reader).is_empty());
+}

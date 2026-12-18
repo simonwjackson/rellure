@@ -19,8 +19,9 @@ use std::time::{Duration, Instant};
 /// How long a batch with nothing skipped stays on screen once done.
 const DONE_STAYS: Duration = Duration::from_secs(2);
 /// How long a file waits before it is sent again while this device is not
-/// in the group yet (it may be letting itself in), and for how long that
-/// goes on before the file fails.
+/// in the group yet, or no library answers (it may be letting itself in, or
+/// its library may be starting), and for how long a batch waits like that
+/// before its files fail. Any verdict from a library ends the wait.
 const JOIN_RETRY: Duration = Duration::from_secs(2);
 const JOIN_PATIENCE: Duration = Duration::from_secs(120);
 /// How often home is read again while the library may still be scanning
@@ -60,9 +61,9 @@ impl Inbox {
 struct Inner {
     batch: Batch,
     asked: Option<Reply<Added>>,
-    /// When the file on its way was first sent, for a device that is not
-    /// in the group yet; and when it may be sent again.
-    joining: Option<Instant>,
+    /// Since when this batch has had no library to send to; and when the
+    /// file on its way may be sent again.
+    waiting: Option<Instant>,
     again: Option<Instant>,
     /// When the last file was kept: home is read again until `RELOAD_FOR`
     /// after it.
@@ -221,8 +222,8 @@ impl Adding {
             let answer = inner.asked.as_ref().map(Reply::poll);
             match answer {
                 Some(State::Loading) => return true,
-                Some(State::Failed(Failure::NotJoined))
-                    if inner.joining.get_or_insert_with(Instant::now).elapsed() < JOIN_PATIENCE =>
+                Some(State::Failed(Failure::NotJoined | Failure::Unreachable { .. }))
+                    if inner.waiting.get_or_insert_with(Instant::now).elapsed() < JOIN_PATIENCE =>
                 {
                     inner.asked = None;
                     inner.batch.again();
@@ -230,7 +231,12 @@ impl Adding {
                 }
                 Some(answer) => {
                     inner.asked = None;
-                    inner.joining = None;
+                    if let State::Failed(failure) = &answer {
+                        let file = inner.batch.current().map(batch::name).unwrap_or_default();
+                        tracing::warn!(?failure, file, "a file was not added");
+                    } else {
+                        inner.waiting = None;
+                    }
                     kept = matches!(answer, State::Ready(Added::Kept { .. }));
                     inner.batch.answer(match answer {
                         State::Ready(added) => Ok(added),
