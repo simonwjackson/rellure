@@ -9,7 +9,7 @@ cd rellure
 
 ## Run from a checkout
 
-Use the [setup steps](../README.md#use) with `.#comics-server` and `.#reader-native` in place of the GitHub flake references.
+Use the [one-computer setup](install.md#start-your-library) with `.#comics-server` and `.#reader-native` in place of the GitHub flake references.
 
 ## Build a package
 

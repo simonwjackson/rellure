@@ -1,4 +1,11 @@
-# Devices
+# Add another device
+
+You can [read on one computer](install.md) without adding any other devices. If you want to read elsewhere, you can link your devices. Rellure calls this a federation.
+
+| Add | What it does |
+| --- | --- |
+| [Another reader](#pair-another-reader) | Syncs your place and keeps the books you choose for offline reading. |
+| [Another library](#add-a-second-server) | Copies the original files so you can still get your books when the first computer is offline. |
 
 ## Pair another reader
 
@@ -8,7 +15,7 @@ The reader looks for a server at `127.0.0.1:4288`. If the server runs on another
 ssh -N -L 127.0.0.1:4288:127.0.0.1:4288 user@server
 ```
 
-Leave the tunnel open and start the [reader](install.md). If you already have a private HTTPS proxy, you can use it instead:
+Leave the tunnel open and [open the reader](install.md#open-the-reader) on the new device. You can skip the local library step on this device. If you already have a private HTTPS proxy, you can use it instead:
 
 ```sh
 READER_SERVER=https://reader.example.org nix run github:simonwjackson/rellure#reader-native
@@ -16,7 +23,7 @@ READER_SERVER=https://reader.example.org nix run github:simonwjackson/rellure#re
 
 Use the same address each time. Rellure keeps separate data for each server address. Don't expose the HTTP API to the public internet.
 
-Check the six-digit code on the new device. On the server, replace `482913` with that code:
+Check the six-digit code on the new device. On the computer with your library, replace `482913` with that code:
 
 ```sh
 nix run github:simonwjackson/rellure#comics-server -- admit 482913
